@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "id": "fpytloun.family-tree",
+  "name": "Family tree",
+  "version": "1.0.19",
+  "default_language": "en",
+  "publisher": "fpytloun",
+  "license": "Apache-2.0",
+  "summary": "Your family tree with people, families, places, sources and anniversaries, kept with your agent.",
+  "description_asset": "README.md",
+  "changelog_asset": "CHANGELOG.md",
+  "store": {
+    "tagline": "Build your family tree together with your agent, and import it from GEDCOM.",
+    "category": "family",
+    "keywords": [
+      "family tree",
+      "genealogy",
+      "GEDCOM",
+      "ancestors",
+      "anniversaries"
+    ],
+    "icon": "media/icon.svg",
+    "screenshots": [
+      {
+        "src": "media/panel-tree.webp",
+        "caption": "See how everyone connects. Explore your tree one branch at a time."
+      },
+      {
+        "src": "media/panel-fan.webp",
+        "caption": "See every line at once. Ancestors in one fan chart."
+      },
+      {
+        "src": "media/panel-person.webp",
+        "caption": "Open any person. Facts and family links, one tap away."
+      },
+      {
+        "src": "media/panel-people.webp",
+        "caption": "Find a family member. Browse the people in your tree."
+      },
+      {
+        "src": "media/panel-families.webp",
+        "caption": "Follow each family branch. See partners and children together."
+      },
+      {
+        "src": "media/panel-anniversaries.webp",
+        "caption": "Remember important dates. Find birthdays and anniversaries."
+      },
+      {
+        "src": "media/desktop.webp",
+        "caption": "Desktop view of Family tree"
+      }
+    ],
+    "banner": "media/store-banner.webp"
+  },
+  "requires_cognis": "0.27.0",
+  "skills": [
+    "family-tree",
+    "family-tree-czech-lands",
+    "family-tree-ireland-uk",
+    "family-tree-austria-hungary"
+  ],
+  "app": {
+    "icon": {
+      "image": "tree"
+    },
+    "accent": "green",
+    "category": "personal",
+    "entry": "dashboard"
+  },
+  "images": [
+    {
+      "name": "tree",
+      "path": "images/tree.svg",
+      "alt": "Family tree"
+    },
+    {
+      "name": "portrait",
+      "path": "images/portrait.png",
+      "alt": "Portrait"
+    },
+    {
+      "name": "welcome",
+      "path": "images/welcome.png",
+      "alt": "A drawn family tree"
+    }
+  ],
+  "agent_brief_asset": "setup.md",
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "agent_id"
+    ],
+    "properties": {
+      "agent_id": {
+        "type": "string",
+        "title": "Agent",
+        "description": "Choose who keeps your family tree: imports files, adds people you tell it about and runs the actions on the dashboard.",
+        "x-cognis": "agent"
+      },
+      "backup": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "title": "Save a GEDCOM copy",
+        "description": "Keep a GEDCOM file of your tree in your files, updated on a schedule. Other genealogy programs can open it.",
+        "additionalProperties": false,
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "title": "Where to save the copy",
+            "x-cognis": "artifact"
+          },
+          "cron": {
+            "type": "string",
+            "title": "Schedule",
+            "x-cognis": "cron",
+            "default": "0 3 * * 0"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Time zone",
+            "x-cognis": "timezone",
+            "default": "UTC"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Save a copy on this schedule",
+            "default": true
+          }
+        },
+        "default": null
+      }
+    }
+  },
+  "resources": [
+    {
+      "key": "ledger",
+      "kind": "duckdb_artifact",
+      "title": "Family tree data",
+      "alias": "ft",
+      "create_sql": [
+        {
+          "$asset": "schema/v2.sql"
+        },
+        {
+          "$asset": "schema/v3.sql"
+        },
+        "INSERT INTO meta VALUES ('schema_version', '3')"
+      ],
+      "meta": {
+        "table": "meta",
+        "key_column": "key",
+        "value_column": "value"
+      },
+      "version": {
+        "key": "schema_version",
+        "value": "3",
+        "upgrade_from": [
+          "2"
+        ],
+        "message": "This family tree uses a format this version does not know. Ask your agent to check it before setting up the app."
+      },
+      "maintain": [
+        {
+          "name": "schema",
+          "sql": {
+            "$asset": "schema/upgrade.sql"
+          },
+          "digest_row": "schema_digest"
+        },
+        {
+          "name": "views",
+          "sql": [
+            "ALTER TABLE ft.event_type_label ADD COLUMN IF NOT EXISTS technical BOOLEAN DEFAULT false",
+            {
+              "$asset": "schema/views.sql"
+            },
+            {
+              "$asset": "schema/research.sql"
+            },
+            {
+              "$asset": "schema/gedcom.sql"
+            }
+          ],
+          "digest_row": "views_digest"
+        },
+        {
+          "name": "guard",
+          "sql": {
+            "$asset": "schema/guard.sql"
+          },
+          "digest_row": "guard_digest"
+        }
+      ]
+    },
+    {
+      "key": "grant",
+      "kind": "artifact_grant",
+      "artifact": {
+        "$eval": "res.ledger.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
+      "permission": "write"
+    },
+    {
+      "key": "dashboard",
+      "kind": "rich_document",
+      "template": "documents/family-tree.json",
+      "bindings": {
+        "ledger": {
+          "$eval": "res.ledger.id"
+        }
+      },
+      "patches": [
+        {
+          "op": "replace",
+          "path": "/data_sources/ledger/artifact",
+          "value": {
+            "$eval": "res.ledger.id"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/blocks/8/source",
+          "value": {
+            "$asset": "documents/lines.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/2/blocks/1/source",
+          "value": {
+            "$asset": "documents/welcome.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/7/blocks/0/source",
+          "value": {
+            "$asset": "documents/news.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/3/blocks/1/source",
+          "value": {
+            "$asset": "documents/families.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/4/blocks/3/source",
+          "value": {
+            "$asset": "documents/places.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/6/blocks/2/source",
+          "value": {
+            "$asset": "documents/quality.html",
+            "as": "text"
+          }
+        }
+      ],
+      "execution_agent": {
+        "$eval": "config.agent_id"
+      }
+    },
+    {
+      "key": "settings",
+      "kind": "duckdb_rows",
+      "artifact": {
+        "$eval": "res.ledger.id"
+      },
+      "alias": "ft",
+      "table": "meta",
+      "key_column": "key",
+      "value_column": "value",
+      "rows": {
+        "agent": {
+          "$eval": "config.agent_id"
+        },
+        "dashboard": {
+          "$eval": "res.dashboard.id"
+        }
+      }
+    },
+    {
+      "key": "workflow.backup",
+      "kind": "workflow",
+      "when": {
+        "$eval": "config.backup is not none"
+      },
+      "digest_tag": "fpytloun.family-tree:",
+      "workflow_id": {
+        "$text": "family-tree-backup-{{ res.ledger.id[4:16] }}"
+      },
+      "definition": {
+        "$asset": "workflows/family-tree-backup.json",
+        "as": "json"
+      },
+      "overrides": {
+        "/steps/0/program/code": {
+          "$asset": "programs/backup.py"
+        }
+      }
+    },
+    {
+      "key": "schedule.backup",
+      "kind": "schedule",
+      "when": {
+        "$eval": "config.backup is not none"
+      },
+      "match": [
+        "workflow_id",
+        "agent_id",
+        "vars.ledger"
+      ],
+      "name": "Family tree backup",
+      "workflow_id": {
+        "$eval": "res.workflow.backup.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
+      "cron_expr": {
+        "$eval": "config.backup.cron"
+      },
+      "timezone": {
+        "$eval": "config.backup.timezone"
+      },
+      "vars": {
+        "ledger": {
+          "$eval": "res.ledger.id"
+        },
+        "backup": {
+          "$eval": "config.backup.target"
+        }
+      },
+      "extra_vars": {},
+      "task_title": "Family tree backup",
+      "task_description": {
+        "$text": "Run {{ res.workflow.backup.id }} for family tree {{ res.ledger.id }}."
+      },
+      "trigger_lineages": [],
+      "precheck": true,
+      "allow_silent_completion": true,
+      "enabled": {
+        "$eval": "config.backup.enabled"
+      }
+    }
+  ]
+}

@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "id": "fpytloun.year-in-pixels",
+  "publisher": "fpytloun",
+  "name": "Year in Pixels",
+  "version": "1.1.6",
+  "requires_cognis": "0.25.0",
+  "default_language": "en",
+  "license": "Apache-2.0",
+  "summary": "Give each day a colour and watch the year take shape.",
+  "description_asset": "README.md",
+  "changelog_asset": "CHANGELOG.md",
+  "agent_brief_asset": "setup.md",
+  "store": {
+    "category": "fun",
+    "tagline": "A one-tap daily check-in that turns your year into a poster.",
+    "keywords": [
+      "mood",
+      "calendar",
+      "check-in",
+      "reflection"
+    ],
+    "icon": "media/icon.svg",
+    "banner": "media/store-banner.webp",
+    "screenshots": [
+      {
+        "src": "media/panel-poster.webp",
+        "caption": "Your year in colour. Every day gets one pixel."
+      },
+      {
+        "src": "media/panel-dark.webp",
+        "caption": "Easy on the eyes. The same mood scale in dark mode."
+      },
+      {
+        "src": "media/panel-runs.webp",
+        "caption": "Spot your good runs. Longest streak, best month, typical week."
+      },
+      {
+        "src": "media/desktop.webp",
+        "caption": "Desktop view of Year in Pixels"
+      }
+    ]
+  },
+  "app": {
+    "icon": {
+      "name": "calendar"
+    },
+    "accent": "#b8560c",
+    "category": "fun",
+    "entry": "dashboard"
+  },
+  "skills": [
+    "year-in-pixels"
+  ],
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "agent_id",
+      "timezone"
+    ],
+    "properties": {
+      "agent_id": {
+        "type": "string",
+        "title": "Agent for check-ins",
+        "x-cognis": "agent"
+      },
+      "timezone": {
+        "type": "string",
+        "title": "Time zone",
+        "x-cognis": "timezone",
+        "default": "UTC"
+      },
+      "question": {
+        "type": "string",
+        "title": "Daily question",
+        "maxLength": 120,
+        "default": "",
+        "description": "Leave empty for the default question in the app language."
+      },
+      "label_1": {
+        "type": "string",
+        "title": "Label for 1",
+        "maxLength": 32,
+        "default": "",
+        "description": "Leave empty for the default label in the app language."
+      },
+      "label_2": {
+        "type": "string",
+        "title": "Label for 2",
+        "maxLength": 32,
+        "default": "",
+        "description": "Leave empty for the default label in the app language."
+      },
+      "label_3": {
+        "type": "string",
+        "title": "Label for 3",
+        "maxLength": 32,
+        "default": "",
+        "description": "Leave empty for the default label in the app language."
+      },
+      "label_4": {
+        "type": "string",
+        "title": "Label for 4",
+        "maxLength": 32,
+        "default": "",
+        "description": "Leave empty for the default label in the app language."
+      },
+      "label_5": {
+        "type": "string",
+        "title": "Label for 5",
+        "maxLength": 32,
+        "default": "",
+        "description": "Leave empty for the default label in the app language."
+      },
+      "color_1": {
+        "type": "string",
+        "title": "Light colour for 1 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#00204C"
+      },
+      "color_2": {
+        "type": "string",
+        "title": "Light colour for 2 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#293565"
+      },
+      "color_3": {
+        "type": "string",
+        "title": "Light colour for 3 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#48516D"
+      },
+      "color_4": {
+        "type": "string",
+        "title": "Light colour for 4 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#676770"
+      },
+      "color_5": {
+        "type": "string",
+        "title": "Light colour for 5 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#8B8678"
+      },
+      "dark_color_1": {
+        "type": "string",
+        "title": "Dark colour for 1 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#6583B2"
+      },
+      "dark_color_2": {
+        "type": "string",
+        "title": "Dark colour for 2 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#9395AA"
+      },
+      "dark_color_3": {
+        "type": "string",
+        "title": "Dark colour for 3 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#B5AB8A"
+      },
+      "dark_color_4": {
+        "type": "string",
+        "title": "Dark colour for 4 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#D8BF66"
+      },
+      "dark_color_5": {
+        "type": "string",
+        "title": "Dark colour for 5 (hex)",
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "default": "#FDE64E"
+      },
+      "reminder_enabled": {
+        "type": "boolean",
+        "title": "Send a daily check-in",
+        "default": false
+      },
+      "reminder_time": {
+        "type": "string",
+        "title": "Daily reminder time (HH:MM)",
+        "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+        "default": "20:00"
+      }
+    }
+  },
+  "resources": [
+    {
+      "key": "pixels",
+      "kind": "duckdb_artifact",
+      "title": "Year in Pixels data",
+      "alias": "pixels",
+      "create_sql": [
+        {
+          "$asset": "schema/schema.sql"
+        }
+      ],
+      "meta": {
+        "table": "meta",
+        "key_column": "key",
+        "value_column": "value"
+      },
+      "version": {
+        "key": "schema_version",
+        "value": "1",
+        "message": "This poster uses a different schema version."
+      },
+      "maintain": [
+        {
+          "name": "clock",
+          "sql": {
+            "$asset": "schema/clock.sql"
+          },
+          "digest_row": "clock_view_digest"
+        },
+        {
+          "name": "averages",
+          "sql": {
+            "$asset": "schema/averages.sql"
+          },
+          "digest_row": "averages_view_digest"
+        },
+        {
+          "name": "streaks",
+          "sql": {
+            "$asset": "schema/streaks.sql"
+          },
+          "digest_row": "streaks_view_digest"
+        }
+      ]
+    },
+    {
+      "key": "settings",
+      "kind": "duckdb_rows",
+      "artifact": {
+        "$eval": "res.pixels.id"
+      },
+      "alias": "pixels",
+      "table": "settings",
+      "key_column": "key",
+      "value_column": "value",
+      "rows": {
+        "question": {
+          "$text": "{{ config.question or '${t:q_default}' }}"
+        },
+        "timezone": {
+          "$eval": "config.timezone"
+        },
+        "reminder_time": {
+          "$eval": "config.reminder_time"
+        },
+        "label_1": {
+          "$text": "{{ config.label_1 or '${t:l_one}' }}"
+        },
+        "label_2": {
+          "$text": "{{ config.label_2 or '${t:l_two}' }}"
+        },
+        "label_3": {
+          "$text": "{{ config.label_3 or '${t:l_three}' }}"
+        },
+        "label_4": {
+          "$text": "{{ config.label_4 or '${t:l_four}' }}"
+        },
+        "label_5": {
+          "$text": "{{ config.label_5 or '${t:l_five}' }}"
+        },
+        "color_1": {
+          "$eval": "config.color_1"
+        },
+        "color_2": {
+          "$eval": "config.color_2"
+        },
+        "color_3": {
+          "$eval": "config.color_3"
+        },
+        "color_4": {
+          "$eval": "config.color_4"
+        },
+        "color_5": {
+          "$eval": "config.color_5"
+        },
+        "dark_color_1": {
+          "$eval": "config.dark_color_1"
+        },
+        "dark_color_2": {
+          "$eval": "config.dark_color_2"
+        },
+        "dark_color_3": {
+          "$eval": "config.dark_color_3"
+        },
+        "dark_color_4": {
+          "$eval": "config.dark_color_4"
+        },
+        "dark_color_5": {
+          "$eval": "config.dark_color_5"
+        }
+      }
+    },
+    {
+      "key": "grant",
+      "kind": "artifact_grant",
+      "artifact": {
+        "$eval": "res.pixels.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
+      "permission": "write"
+    },
+    {
+      "key": "dashboard",
+      "kind": "rich_document",
+      "template": "documents/dashboard.rich.json",
+      "patches": [
+        {
+          "op": "replace",
+          "path": "/data_sources/pixels/artifact",
+          "value": {
+            "$eval": "res.pixels.id"
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/timezone",
+          "value": {
+            "$eval": "config.timezone"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/blocks/0/source",
+          "value": {
+            "$asset": "documents/poster.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/blocks/2/source",
+          "value": {
+            "$asset": "documents/week.html",
+            "as": "text"
+          }
+        }
+      ],
+      "execution_agent": {
+        "$eval": "config.agent_id"
+      }
+    },
+    {
+      "key": "checkin_workflow",
+      "kind": "workflow",
+      "when": {
+        "$eval": "config.reminder_enabled"
+      },
+      "workflow_id": "year-in-pixels-checkin",
+      "definition": {
+        "$asset": "workflows/checkin.json",
+        "as": "json"
+      }
+    },
+    {
+      "key": "checkin",
+      "kind": "schedule",
+      "when": {
+        "$eval": "config.reminder_enabled"
+      },
+      "name": "${t:wf_name}",
+      "workflow_id": {
+        "$eval": "res.checkin_workflow.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
+      "cron_expr": {
+        "$text": "{{ config.reminder_time[3:5] }} {{ config.reminder_time[0:2] }} * * *"
+      },
+      "timezone": {
+        "$eval": "config.timezone"
+      },
+      "vars": {
+        "pixels": {
+          "$eval": "res.pixels.id"
+        }
+      },
+      "allow_silent_completion": true,
+      "task_title": "${t:wf_name}",
+      "task_description": "${t:task_desc}"
+    }
+  ]
+}

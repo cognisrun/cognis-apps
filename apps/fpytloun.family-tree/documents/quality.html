@@ -1,0 +1,37 @@
+<div id=app></div><style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--cognis-text);font:14px/1.4 var(--cognis-font-sans),system-ui,sans-serif}
+:root{--bd:color-mix(in srgb,var(--cognis-text) 18%,transparent);--soft:color-mix(in srgb,var(--cognis-text) 68%,transparent);--g:#2f6b4a;--g2:#b9761c}
+html[data-theme=dark]{--g:#7cc79a;--g2:#e8b24a}
+section{margin:0 0 18px}
+h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;font-weight:600}
+h3 i{font-style:normal;min-width:24px;padding:1px 8px;border-radius:12px;background:color-mix(in srgb,var(--g2) 20%,transparent);color:var(--g2);font-size:12.5px;text-align:center}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}
+.q{display:grid;gap:2px;width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--bd);border-left:5px solid var(--g2);border-radius:14px;background:color-mix(in srgb,var(--cognis-text) 4%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.q b{font-weight:600;overflow-wrap:anywhere}.q span{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.ok{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px dashed var(--bd);border-radius:16px;color:var(--soft)}
+.ok .t{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g);font-size:20px;font-weight:700}.ok b{display:block;color:var(--cognis-text);font-size:16px}
+</style><script>
+(function () {
+  var root = document.getElementById('app'), T = {none: "${t:empty_quality}", noneB: "${t:empty_quality_body}"};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function render() {
+    var rows = (cognis.data || {}).findings;
+    if (!rows) return;
+    if (!rows.length) { root.innerHTML = '<div class="ok"><span class="t">✓</span><div><b>' + esc(T.none) + '</b>' + esc(T.noneB) + '</div></div>'; return; }
+    var groups = {}, order = [];
+    rows.forEach(function (r) { if (!groups[r.check_name]) { groups[r.check_name] = []; order.push(r.check_name); } groups[r.check_name].push(r); });
+    root.innerHTML = order.map(function (g) {
+      return '<section><h3>' + esc(g) + '<i>' + groups[g].length + '</i></h3><ul>' + groups[g].map(function (r) {
+        return '<li><button class="q" data-id="' + esc(r.id) + '"><b>' + esc(r.name) + '</b><span>' + esc(r.hint) + '</span></button></li>';
+      }).join('') + '</ul></section>';
+    }).join('');
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-id]');
+    if (b) cognis.setParam('person', b.dataset.id).catch(function () {});
+  });
+  cognis.on('data', render);
+  render();
+})();
+</script>

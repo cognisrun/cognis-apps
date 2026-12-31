@@ -1,0 +1,40 @@
+accent: "#2f6b4a"
+shots:
+  - id: tree
+    page: tree
+    anchor: /pages/2/blocks/0
+    theme: light
+    headline: See how everyone connects
+    subline: Explore your tree one branch at a time
+  - id: fan
+    page: tree
+    anchor: /pages/2/blocks/0
+    theme: light
+    taps: ["Ancestors"]
+    headline: See every line at once
+    subline: Ancestors in one fan chart
+  - id: person
+    page: tree
+    anchor: /pages/2/blocks/0
+    theme: light
+    taps: ["Rowan Vale"]
+    headline: Open any person
+    subline: Facts and family links, one tap away
+  - id: people
+    page: people
+    anchor: /pages/3/blocks/0
+    theme: light
+    headline: Find a family member
+    subline: Browse the people in your tree
+  - id: families
+    page: people-families
+    anchor: /pages/3/blocks/1
+    theme: light
+    headline: Follow each family branch
+    subline: See partners and children together
+  - id: anniversaries
+    page: anniversaries
+    anchor: /pages/5/blocks/1
+    theme: dark
+    headline: Remember important dates
+    subline: Find birthdays and anniversaries

@@ -1,0 +1,34 @@
+schema_version: 1
+name: "Family tree: Austria-Hungary"
+description: Sources common to the lands of the former Austro-Hungarian monarchy - ANNO newspapers and First World War casualty lists, Matricula church books, Kramerius digital libraries and records of the Imperial and Royal army. Load for military service, newspapers or places in the former monarchy.
+tags: [family-tree, genealogy, austria-hungary, military, newspapers]
+instructions: |
+  # Family tree: Austria-Hungary
+
+  Load this skill when an ancestor lived in or served the Austro-Hungarian monarchy (to 1918):
+  today's Austria, Czech Republic, Slovakia, Hungary, Slovenia, Croatia and parts of Poland,
+  Ukraine, Romania and Italy. For registers of the Czech lands load **Family tree: Czech lands**
+  too. For the app, the ledger and the method (two readings, evidence, rivals, logging,
+  pacing, write path) use the core skill **Family tree** and its asset `research-method.md`.
+
+  ## Assets
+
+  - `assets/sources.md`: ANNO and the casualty lists, Matricula, Kramerius, military records,
+    neighbouring countries' access periods.
+
+  ## Where to start
+
+  1. Fix the man's or family's home municipality (Heimatrecht, domicile) in German, Hungarian and
+     local forms. Military and many civil records are filed by it, and it is not necessarily
+     the birthplace.
+  2. War 1914–1918: casualty lists first (free, searchable), then service sheets and regiment.
+  3. Officials, officers, teachers, clergy, doctors, business owners: newspapers and yearbooks.
+  4. Church books outside the Czech lands: Matricula, then the national portal or archive.
+
+  ## Rules of thumb
+
+  - OCR finds, the page image proves. Transcribe from the scan.
+  - A name in a list matches only with a second feature: home municipality, birth year,
+    regiment.
+  - Hungarian records put the surname first and use Hungarian place names; search every
+    language form.

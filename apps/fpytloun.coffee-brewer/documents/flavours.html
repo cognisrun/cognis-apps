@@ -1,0 +1,193 @@
+<style>#app{font:14px/1.4 system-ui;text-align:center;max-width:440px;margin:auto}#dial{display:grid;place-items:center}#app:has(#map){max-width:620px}#tools{display:flex;justify-content:center;gap:8px}#expand,#tools button{min-width:44px;min-height:44px;border:1px solid currentColor;border-radius:26px;margin:4px auto;padding-inline:16px}#tools button{margin-inline:0}#map{width:100%;aspect-ratio:1;overflow:auto;overscroll-behavior:contain}#map.pinch{overflow:hidden}#map svg{display:block;max-width:none}#map .leaf text{opacity:0}#map .leaf:hover text,#map .leaf.found text,#map.deep .leaf text{opacity:1}@media(min-width:760px){html #app:has(#map){max-width:min(100%,920px)}html #map .leaf text{opacity:1}}#map text{fill:#201914;font-weight:600;text-anchor:middle;pointer-events:none}#map g{cursor:pointer}#map g:hover path{opacity:1}#map .found path{stroke:white;stroke-width:1;opacity:1}#app input{display:block;width:min(100%,360px);margin:10px auto 0;padding:10px 16px;font:16px system-ui;color:inherit;background:transparent;border:1px solid currentColor;border-radius:22px;box-sizing:border-box}#results button{min-height:44px}#dial small{display:block;font-size:12px}#key{display:inline-block;width:64px;height:9px;border-radius:5px;background:linear-gradient(90deg,#76532b,#ffdd99)}#app .muted text{fill:#fff9ef}#dial>*{grid-area:1/1}#dial svg{width:min(100%,312px)}#dial text{fill:#201914;font:600 11px system-ui;text-anchor:middle;pointer-events:none}#dial g,button{cursor:pointer}#dial g:hover path{opacity:1}button{font:inherit;color:inherit;background:transparent;border:none;padding:6px;touch-action:manipulation}#up{z-index:1;font-weight:600;min-height:44px}#legend{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}#legend button{font-size:13px;border-radius:20px;min-height:34px}#legend button:before{content:"";display:inline-block;background:var(--ink);width:9px;height:9px;border-radius:50%;margin-right:5px}#legend button:hover,button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}#hint{margin:12px auto 6px}#hint strong{font-size:17px}#tip{font-size:13px;opacity:.8}.match{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}</style><div id=app></div><script>(() => {
+const root = document.getElementById('app');
+const hues=[320,352,30,121,215,20,45,11,52];
+const tint=(h,a)=>a>0?`hsl(${h},${34+10*a}%,${45+6*a}%)`:`hsl(${h},26%,28%)`;
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const point = (r,a) => [160+r*Math.sin(a),160-r*Math.cos(a)];
+const path = [];
+let expanded=false, zoom=1, zoomer=null;
+// Pinch, drag and Ctrl/trackpad zoom inside the wheel only (Cognis with cognis.zoomable); older
+// viewers keep the scrolling wheel. Drop the fallback once requires_cognis includes zoomable.
+const pinch=typeof cognis.zoomable==='function';
+const routes=new Map();
+function overview(tree,coverage){
+routes.clear();
+const weights=node=>node.children?node.children.reduce((sum,c)=>sum+weights(c),0):1;
+let svg='<svg viewBox="0 0 320 320" style="width:'+(pinch?100:zoom*100)+'%" aria-hidden="true">';
+function layer(node,start,end,route){
+let a=start;
+node.children.forEach((v,i)=>{
+const key=route.concat(i), id=key.join('.');
+routes.set(id,v);
+const b=a+(end-start)*weights(v)/weights(node), mid=(a+b)/2;
+const r=[32,68,106][route.length], R=[68,106,159][route.length];
+const large=+(b-a>Math.PI);
+const arc='M'+point(R,a)+'A'+R+' '+R+' 0 '+large+' 1 '+point(R,b)+'L'+point(r,b)+'A'+r+' '+r+' 0 '+large+' 0 '+point(r,a)+'Z';
+const [x,y]=point((R+r)/2,mid);
+const angle=mid*180/Math.PI-90+(mid>Math.PI?180:0);
+const size=Math.min(5.6,(b-a)*(r+R)*.35);
+svg+='<g data-route="'+id+'" class="'+(route.length===2?'leaf ':'')+(id===path.join('.')?'found ':'')+(v.avg>0?'':'muted')+'"><path fill="'+v.color+'" stroke="#291f19" stroke-width=".45" d="'+arc+'"/><text transform="translate('+x+' '+y+') rotate('+angle+')" dy=".34em" style="font-size:'+size+'px" '+(v.name.length*size*.61>R-r-4?'textLength="'+(R-r-4)+'" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(v.name)+'</text></g>';
+if(v.children)layer(v,a,b,key);
+a=b;
+});
+}
+layer(tree,0,Math.PI*2,[]);
+return '<div id="map"'+(pinch?' class="pinch"':'')+'>'+svg+'<text x="160" y="163" style="fill:currentColor;font-size:8px">'+coverage+'</text></svg></div>';
+}
+let items, parent, selected, cs;
+function hint(item) {
+const box = root.querySelector('#hint');
+box.replaceChildren();
+if (!item) {
+box.textContent = cs?'Klepnutím na výseč nebo název prozkoumáš chuť.':'Tap a slice or its label to explore a flavour.';
+return;
+}
+const title = document.createElement('strong');
+title.textContent = item.name;
+box.append(title, ' · '+item.hint);
+if (!+item.n) return;
+const stats = document.createElement('div');
+stats.textContent = (cs?'Počet příprav: ':'Brews: ')+item.n+'  ·  '+(cs?'Průměr: ':'Average: ')+Number(item.avg).toLocaleString(cs?'cs':'en',{maximumFractionDigits:2})+' ★';
+box.append(stats);
+if (item===selected) {
+for (const row of cognis.data.recent.filter(r=>r.note===item.note)) {
+const line = document.createElement('div');
+line.className='match';
+line.textContent = row.day+' · '+row.coffee+' · '+row.rating+' ★';
+box.append(line);
+}
+}
+}
+function render() {
+const d = cognis.data;
+if (!d?.notes?.length || !d.recent || !d.vocab) return;
+zoomer?.destroy();
+zoomer=null;
+const lang = JSON.parse(d.vocab[0].v);
+cs = lang.cs;
+const tree = {children:[], name:cs?'Chutě':'Flavours'};
+for (const [family,category,taste,aroma,pairs] of lang.labels) {
+for (const [en,cz,description] of pairs) {
+const row=d.notes.find(r=>r.note===en||r.note===cz);
+if (!row) continue;
+const note=cs?cz:en;
+let f = tree.children.find(x=>x.name===family);
+if (!f) {
+const hue=hues[tree.children.length];
+f={name:family,hint:aroma,n:row.fn,avg:row.fa,children:[],hue,color:tint(hue,row.fa)};
+tree.children.push(f);
+}
+let c = f.children.find(x=>x.name===category);
+if (!c) {
+c={name:category,hint:taste,n:row.cn,avg:row.ca,children:[],color:tint(f.hue,row.ca)};
+f.children.push(c);
+}
+c.children.push({...row,name:note,hint:description,color:tint(f.hue,row.avg)});
+}
+}
+parent=tree;
+for (const i of path.slice(0,2)) parent=parent.children[i];
+items=parent.children;
+selected=path.length===3?items[path[2]]:null;
+const delta=2*Math.PI/items.length;
+let svg='<svg viewBox="0 0 320 320" aria-hidden="true">', legend='';
+items.forEach((v,i)=>{
+const a=i*delta+.012,b=(i+1)*delta-.012,large=b-a>Math.PI?1:0;
+const [x,y]=point(106,(a+b)/2);
+const arc='M'+point(154,a)+'A154 154 0 '+large+' 1 '+point(154,b)+'L'+point(56,b)+'A56 56 0 '+large+' 0 '+point(56,a)+'Z';
+const label=v.name.replace(/ a | and | & /g,' / ').split(' / ');
+const parts=label.length===1 && label[0].length>11?label[0].split(' '):label;
+const text=parts.map((word,j)=>'<text x="'+x+'" y="'+(y+4+(j-(parts.length-1)/2)*13)+'"'+(word.length>9?' textLength="67" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(word)+'</text>').join('');
+svg+='<g data-i="'+i+'" class="'+(v.avg>0?'':'muted')+'"><path fill="'+v.color+'" stroke="'+(selected===v?'white':'none')+'" stroke-width="2" d="'+arc+'"/>'+text+'</g>';
+legend+='<button data-i="'+i+'" style="--ink:'+v.color+'" aria-pressed="'+(selected===v)+'">'+esc(v.name)+'</button>';
+});
+const coverage=d.notes.filter(n=>+n.n).length+' / '+d.notes.length+(cs?' tónů':' notes');
+root.innerHTML='<div id="dial">'+svg+'</svg><div>'+(path.length?'<button id="up">‹ '+(cs?'Zpět':'Back')+'</button>':'<b>'+tree.name+'</b>')+'<small>'+coverage+'</small></div></div><div id="legend">'+legend+'</div><div id="hint" aria-live="polite"></div>'+(!d.recent.length?'<div id="tip">'+(cs?'Při zápisu přípravy přidej chuťové tóny.':'Add flavour notes when logging a brew.')+'</div>':'');
+const control='<button id="expand" aria-expanded="'+expanded+'">'+(expanded?(cs?'Zmenšit':'Collapse'):(cs?'Rozbalit celé kolo':'Expand full wheel'))+'</button>';
+if(expanded){
+const label=cs?'Hledat chuť':'Search flavours';
+root.innerHTML='<div id="tools">'+control+'<button id="minus" aria-label="−">−</button><button id="plus" aria-label="+">+</button></div>'+overview(tree,coverage)+'<input type="search" placeholder="'+label+'" aria-label="'+label+'"><div id="results"></div><div id="hint" aria-live="polite"></div>';
+// The 106 outer labels are small on a narrow wheel: they show on hover and once the wheel is zoomed.
+if(pinch)zoomer=cognis.zoomable(root.querySelector('#map svg'),{max:5,onChange:s=>root.querySelector('#map')?.classList.toggle('deep',s.scale>=2)});
+}else root.insertAdjacentHTML('afterbegin',control);
+root.insertAdjacentHTML('beforeend','<small>1 ★ <span id="key"></span> 5 ★ · '+(cs?'Tlumené: bez hodnocení':'Muted: unrated')+'</small>');
+hint(selected|| (path.length?parent:null));
+}
+root.addEventListener('input',e=>{
+const q=fold(e.target.value);
+const matches=[...routes].filter(([,v])=>!v.children && fold(v.name).includes(q));
+matches.sort((a,b)=>Number(fold(b[1].name)===q)-Number(fold(a[1].name)===q));
+root.querySelector('#results').innerHTML=!q?'':matches.length?matches.slice(0,4).map(([id,v])=>'<button data-find="'+id+'">'+esc(v.name)+'</button>').join(''):(cs?'Nenalezeno':'No matches');
+});
+root.addEventListener('keydown',e=>{
+if(e.key==='Enter' && e.target.matches('input'))root.querySelector('[data-find]')?.click();
+});
+function preview(e) {
+const sector=e.target.closest('[data-route]');
+if(sector)hint(routes.get(sector.dataset.route));
+const node=e.target.closest('[data-i]');
+if (node) hint(items[node.dataset.i]);
+}
+root.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')preview(e);});
+root.addEventListener('focusin',preview);
+root.addEventListener('pointerout',e=>{if(e.target.closest('[data-i]'))hint(selected||(path.length?parent:null));});
+root.addEventListener('click',e=>{
+const id=e.target.dataset.find;
+if(id){
+path.splice(0,path.length,...id.split('.').map(Number));
+selected=routes.get(id);
+root.querySelector('input').value=selected.name;
+root.querySelector('input').blur();
+root.querySelector('#results').replaceChildren();
+const box=root.querySelector('#map');
+box.querySelector('.found')?.classList.remove('found');
+const target=box.querySelector('[data-route="'+id+'"]');
+target.classList.add('found');
+if(zoomer){
+// Zoom in around the sector, then move it to the middle of the wheel.
+zoomer.reset();
+let b=box.getBoundingClientRect(),t=target.getBoundingClientRect();
+zoomer.zoomTo(3,t.left+t.width/2,t.top+t.height/2);
+t=target.getBoundingClientRect();
+zoomer.panBy(b.left+b.width/2-(t.left+t.width/2),b.top+b.height/2-(t.top+t.height/2));
+}else{
+zoom=3;
+box.querySelector('svg').style.width='300%';
+box.classList.add('deep');
+const b=box.getBoundingClientRect(),t=target.getBoundingClientRect();
+box.scrollLeft+=t.left-b.left+(t.width-b.width)/2;
+box.scrollTop+=t.top-b.top+(t.height-b.height)/2;
+}
+hint(selected);
+return;
+}
+const sector=e.target.closest('[data-route]');
+if(sector||e.target.id==='expand'){
+if(sector)path.splice(0,path.length,...sector.dataset.route.split('.').map(Number));
+expanded=!expanded;
+zoom=1;
+render();
+root.scrollIntoView({block:'nearest'});
+return;
+}
+if(e.target.id==='plus'||e.target.id==='minus'){
+if(zoomer){zoomer.zoomTo(Math.round(zoomer.scale)+(e.target.id==='plus'?1:-1));return;}
+const box=root.querySelector('#map');
+const old=zoom;
+zoom=Math.min(5,Math.max(1,zoom+(e.target.id==='plus'?1:-1)));
+box.querySelector('svg').style.width=zoom*100+'%';
+box.classList.toggle('deep',zoom>=2);
+for(const [scroll,width] of [['scrollLeft','clientWidth'],['scrollTop','clientHeight']])
+box[scroll]=(box[scroll]+box[width]/2)*zoom/old-box[width]/2;
+return;
+}
+const node=e.target.closest('[data-i]');
+if(e.target.id==='up')path.pop();
+else if(node){path.length=Math.min(path.length,2);path.push(+node.dataset.i);}
+else return;
+render();
+});
+cognis.on('data',render);
+render();
+})();</script>

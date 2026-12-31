@@ -1,0 +1,92 @@
+<div id=app></div><script>var M = {};
+function bbox(d) {
+var n = d.match(/-?\d+(\.\d+)?/g).map(Number), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i;
+for (i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); }
+return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
+}
+var svgSeq = 0;
+function pic(id, opts) {
+opts = opts || {};
+var m = M[id] || M.v60, n = ++svgSeq, h = '', b, pre = 'k' + n;
+h += '<svg class="pic' + (m.mode === 'moka' ? ' mk' : '') + '" viewBox="0 0 160 160" role="img" aria-label="' + (opts.label || '') + '"' + (opts.label ? '' : ' aria-hidden="true"') + '>';
+h += '<defs>';
+['bed', 'up', 'low'].forEach(function (k) { if (m[k]) h += '<clipPath id="' + pre + k + '"><path d="' + m[k] + '"/></clipPath>'; });
+h += '</defs><ellipse class="shadow" cx="80" cy="152" rx="46" ry="4"/>';
+h += m.art;
+['up', 'bed', 'low'].forEach(function (k) {
+if (!m[k]) return;
+b = bbox(m[k]);
+var still = opts.live ? '' : ' style="transform:scaleY(' + (k === 'low' ? 0.55 : k === 'up' ? 0.62 : 1) + ')"';
+h += '<g clip-path="url(#' + pre + k + ')"><rect class="' + (k === 'bed' ? 'slurry' : 'liquid ' + k) + '" x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '"' + still + '/></g>';
+});
+if (m.top) h += m.top;
+if (opts.live) {
+if (m.bed) { b = bbox(m.bed); h += '<g clip-path="url(#' + pre + 'bed)" class="bubbles">'; for (var i = 0; i < 6; i++) h += '<circle cx="' + (b.x + b.w * (0.18 + 0.13 * i)) + '" cy="' + (b.y + b.h * (0.3 + 0.1 * ((i * 3) % 5))) + '" r="' + (1.8 + (i % 3)) + '" style="animation-delay:' + (i * 0.35) + 's"/>'; h += '</g>'; }
+if (m.spout) h += '<path class="spout" d="' + m.spout + '"/>';
+if (m.stream) h += '<line class="stream" x1="' + m.stream[0] + '" y1="' + (m.stream[1] + 4) + '" x2="' + m.stream[0] + '" y2="' + m.stream[2] + '"/>';
+(m.drips || []).forEach(function (x, i) { h += '<line class="drip" x1="' + x + '" y1="' + m.dripY[0] + '" x2="' + x + '" y2="' + m.dripY[1] + '" style="animation-delay:' + (i * 0.28) + 's"/>'; });
+if (m.steam) h += '<g class="steam" transform="translate(' + m.steam[0] + ' ' + m.steam[1] + ')"><path d="M0 0Q-5 -8 0 -15T0 -30"/><path d="M9 4Q4 -4 9 -11T9 -26" style="animation-delay:.6s"/></g>';
+}
+return h + '</svg>';
+}
+function boot(render) {
+var ready = false;
+function go() {
+var d = cognis.data || {};
+if (!ready) {
+if (!d.css || !d.css.length || !d.art || !d.art.length) return;
+var st = document.createElement('style');
+st.textContent = d.css[0].v;
+document.head.appendChild(st);
+M = JSON.parse(d.art[0].v);
+ready = true;
+}
+render();
+}
+cognis.on('data', go);
+cognis.on('params', go);
+go();
+}
+(function () {
+'use strict';
+var T = {none: "${t:hi_none}", noneBody: "${t:hi_none_body}", rate: "${t:hi_rate}", locale: "${t:hi_locale}", stars: "${t:hi_stars}",
+brews: "${t:m_brews}", brewsD: "${t:m_brews_desc}", avg: "${t:m_avg}", avgD: "${t:m_avg_desc}", fav: "${t:m_fav}", favD: "${t:m_fav_desc}",
+byMethod: "${t:t_by_method}", byCoffee: "${t:t_by_coffee}", byRecipe: "${t:t_by_recipe}", times: "${t:hi_times}", hist: "${t:t_history}"};
+var ART = {'v60': 'v60', 'chemex': 'chemex', 'aeropress': 'aeropress', 'french-press': 'french', 'kalita': 'kalita', 'clever': 'clever', 'moka': 'moka', 'espresso': 'espresso', 'cold-brew': 'cold'};
+var root = document.getElementById('app'), seen = null, fmt;
+try { fmt = new Intl.DateTimeFormat(T.locale, {dateStyle: 'medium', timeStyle: 'short'}); } catch (e) { fmt = null; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+function when(s) { var d = new Date(s); return fmt && !isNaN(d) ? fmt.format(d) : String(s); }
+function rank(title, rows, name) {
+if (!rows || !rows.length) return '';
+var h = '<section class="sec"><h3>' + esc(title) + '</h3><ul class="rank">';
+rows.forEach(function (r) {
+h += '<li><span class="nm">' + esc(name(r)) + '<em>' + esc(T.times.replace('{n}', r.brews)) + '</em></span><span class="v">' + Number(r.rating).toFixed(1) + ' ★</span>' +
+'<span class="tr"><i style="width:' + Math.max(4, Math.min(100, Number(r.rating) * 20)) + '%"></i></span></li>';
+});
+return h + '</ul></section>';
+}
+function render() {
+var d = cognis.data || {}, rows = d.brews || [], h = '', ids = {}, s = (d.stats || [])[0] || {};
+rows.forEach(function (b) {
+ids[b.id] = 1;
+var fresh = seen && !seen[b.id], stars = '';
+for (var k = 1; k <= 5; k++) stars += '<button class="star' + (k <= b.rating ? ' on' : '') + '" data-id="' + esc(b.id) + '" data-v="' + k + '" aria-label="' + esc(T.rate.replace('{n}', k)) + '" aria-pressed="' + (k === b.rating) + '">★</button>';
+h += '<li class="hrow' + (fresh ? ' fresh' : '') + '">' + pic(ART[b.method] || 'v60') + '<div class="tx"><b>' + esc(b.coffee) + '</b><small>' + esc(b.recipe_name) + ' · ' + esc(b.method_name) + ' · ' + esc(when(b.brewed_at)) + '</small>' +
+(b.note ? '<p>' + esc(b.note) + '</p>' : '') + (b.flavours ? '<div class="tones">' + String(b.flavours).split('|').map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</div><div class="stars" role="group" aria-label="' + esc(T.stars) + '">' + stars + '</div></li>';
+});
+seen = ids;
+if (!h) { root.innerHTML = '<div class="empty">' + pic('v60') + '<b>' + esc(T.none) + '</b><div>' + esc(T.noneBody) + '</div></div>'; return; }
+var avg = Number(s.avg);
+root.innerHTML = '<div class="stats"><div class="stat"><span>' + esc(T.brews) + '</span><b>' + Number(s.n) + '</b><small>' + esc(T.brewsD) + '</small></div>' +
+'<div class="stat"><span>' + esc(T.avg) + '</span><b>' + avg.toFixed(1) + '<i>/ 5</i></b><small>' + esc(T.avgD) + '</small></div>' +
+'<div class="stat"><span>' + esc(T.fav) + '</span><b class="txt">' + esc(s.fav || '—') + '</b><small>' + esc(T.favD) + '</small></div></div>' +
+'<section class="sec"><h3>' + esc(T.hist) + '</h3><ul class="hist">' + h + '</ul></section>' +
+rank(T.byMethod, d.bymethod, function (r) { return r.name; }) + rank(T.byCoffee, d.bycoffee, function (r) { return r.name; }) + rank(T.byRecipe, d.byrecipe, function (r) { return r.name; });
+}
+root.addEventListener('click', function (e) {
+var b = e.target.closest('button.star');
+if (b) cognis.runAction('rate_brew', {id: b.dataset.id, rating: Number(b.dataset.v)}).catch(function () {});
+});
+boot(render);
+})();</script>

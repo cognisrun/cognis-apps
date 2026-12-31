@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "id": "fpytloun.coffee-brewer",
+  "publisher": "fpytloun",
+  "name": "Coffee brewer",
+  "version": "1.0.12",
+  "requires_cognis": "0.25.1",
+  "default_language": "en",
+  "license": "Apache-2.0",
+  "summary": "Brew with a guided timer, save recipes and see which flavours you enjoy.",
+  "description_asset": "README.md",
+  "changelog_asset": "CHANGELOG.md",
+  "agent_brief_asset": "setup.md",
+  "store": {
+    "category": "home",
+    "tagline": "Time your pours and keep a tasting log for the coffee you brew.",
+    "keywords": [
+      "coffee",
+      "brew timer",
+      "pour over",
+      "espresso",
+      "tasting"
+    ],
+    "icon": "media/icon.svg",
+    "banner": "media/store-banner.webp",
+    "screenshots": [
+      {
+        "src": "media/panel-methods.webp",
+        "caption": "Pick your brewer. Nine methods, each with its own picture."
+      },
+      {
+        "src": "media/panel-timer.webp",
+        "caption": "Follow each pour. Two rings track the step and the whole brew."
+      },
+      {
+        "src": "media/panel-flavours.webp",
+        "caption": "Explore the flavour wheel. Every family keeps its own colour."
+      },
+      {
+        "src": "media/panel-log.webp",
+        "caption": "Keep a tasting log. Rate brews with a tap."
+      },
+      {
+        "src": "media/desktop.webp",
+        "caption": "Desktop view of Coffee brewer"
+      }
+    ]
+  },
+  "app": {
+    "icon": {
+      "name": "coffee"
+    },
+    "accent": "amber",
+    "category": "home",
+    "entry": "dashboard"
+  },
+  "skills": [
+    "coffee-brewer"
+  ],
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "agent_id",
+      "timezone"
+    ],
+    "properties": {
+      "agent_id": {
+        "type": "string",
+        "title": "Agent for brew actions",
+        "x-cognis": "agent"
+      },
+      "timezone": {
+        "type": "string",
+        "title": "Time zone",
+        "x-cognis": "timezone",
+        "x-cognis-create-only": true
+      },
+      "temperature_unit": {
+        "type": "string",
+        "title": "Temperature unit",
+        "enum": [
+          "C",
+          "F"
+        ],
+        "default": "C"
+      }
+    }
+  },
+  "resources": [
+    {
+      "key": "brewer",
+      "kind": "duckdb_artifact",
+      "title": "Coffee brewer data",
+      "alias": "brewer",
+      "create_sql": [
+        {
+          "$asset": "schema/schema.sql"
+        },
+        {
+          "$asset": "schema/recipes.sql"
+        },
+        {
+          "$asset": "schema/flavours.sql"
+        }
+      ],
+      "meta": {
+        "table": "meta",
+        "key_column": "key",
+        "value_column": "value"
+      },
+      "version": {
+        "key": "schema_version",
+        "value": "1",
+        "message": "This brew log uses a different schema version."
+      },
+      "maintain": [
+        {
+          "name": "dose_limits",
+          "sql": {
+            "$asset": "schema/dose_limits.sql"
+          },
+          "digest_row": "dose_limits_view_digest"
+        },
+        {
+          "name": "dose_presets",
+          "sql": {
+            "$asset": "schema/dose_presets.sql"
+          },
+          "digest_row": "dose_presets_view_digest"
+        },
+        {
+          "name": "dose_default",
+          "sql": {
+            "$asset": "schema/dose_default.sql"
+          },
+          "digest_row": "dose_default_view_digest"
+        },
+        {
+          "name": "scaled_steps",
+          "sql": {
+            "$asset": "schema/views.sql"
+          },
+          "digest_row": "steps_view_digest"
+        },
+        {
+          "name": "ratings",
+          "sql": {
+            "$asset": "schema/ratings.sql"
+          },
+          "digest_row": "ratings_view_digest"
+        }
+      ]
+    },
+    {
+      "key": "grant",
+      "kind": "artifact_grant",
+      "artifact": {
+        "$eval": "res.brewer.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
+      "permission": "write"
+    },
+    {
+      "key": "settings",
+      "kind": "duckdb_rows",
+      "artifact": {
+        "$eval": "res.brewer.id"
+      },
+      "alias": "brewer",
+      "table": "meta",
+      "key_column": "key",
+      "value_column": "value",
+      "rows": {
+        "temperature_unit": {
+          "$eval": "config.temperature_unit"
+        },
+        "timezone": {
+          "$eval": "config.timezone"
+        }
+      }
+    },
+    {
+      "key": "dashboard",
+      "kind": "rich_document",
+      "template": "documents/dashboard.rich.json",
+      "patches": [
+        {
+          "op": "replace",
+          "path": "/data_sources/brewer/artifact",
+          "value": {
+            "$eval": "res.brewer.id"
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/timezone",
+          "value": {
+            "$eval": "config.timezone"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/blocks/1/source",
+          "value": {
+            "$asset": "documents/picker.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/blocks/4/source",
+          "value": {
+            "$asset": "documents/picker.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/blocks/2/source",
+          "value": {
+            "$asset": "documents/stage.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/1/blocks/2/source",
+          "value": {
+            "$asset": "documents/shelf.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/2/blocks/1/source",
+          "value": {
+            "$asset": "documents/history.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/3/blocks/0/source",
+          "value": {
+            "$asset": "documents/flavours.html",
+            "as": "text"
+          }
+        }
+      ],
+      "execution_agent": {
+        "$eval": "config.agent_id"
+      }
+    }
+  ]
+}

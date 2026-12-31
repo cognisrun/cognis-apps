@@ -1,0 +1,20 @@
+accent: "#b8560c"
+shots:
+  - id: poster
+    page: year
+    anchor: /blocks/0
+    theme: light
+    headline: Your year in colour
+    subline: Every day gets one pixel
+  - id: dark
+    page: year
+    anchor: /blocks/0
+    theme: dark
+    headline: Easy on the eyes
+    subline: The same mood scale in dark mode
+  - id: runs
+    page: year
+    anchor: /blocks/1
+    theme: light
+    headline: Spot your good runs
+    subline: Longest streak, best month, typical week

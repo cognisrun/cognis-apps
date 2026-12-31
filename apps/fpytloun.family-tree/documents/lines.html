@@ -1,0 +1,28 @@
+<ul id=app></ul><style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--cognis-text);font:14px/1.45 var(--cognis-font-sans),system-ui,sans-serif}
+#app{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+li{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;border:1px solid rgb(var(--h) / .35);border-top:4px solid rgb(var(--h));background:rgb(var(--h) / .08)}
+b{font-weight:650;font-size:15px;overflow-wrap:anywhere}
+p{margin:0;flex:1;overflow-wrap:anywhere}
+small{font-size:12.5px;color:color-mix(in srgb,var(--cognis-text) 66%,transparent)}
+</style><script>
+(function () {
+  var list = document.getElementById('app');
+  // The chart hues of the fan chart and the map, for a light and a dark page.
+  var HUES = {amber: ['217 119 6', '251 191 36'], orange: ['234 88 12', '251 146 60'], pink: ['219 39 119', '244 114 182'],
+    violet: ['124 58 237', '167 139 250'], sky: ['2 132 199', '56 189 248'], teal: ['13 148 136', '45 212 191'],
+    green: ['22 163 74', '74 222 128'], lime: ['101 163 13', '163 230 53']};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function render() {
+    var dark = document.documentElement.dataset.theme === 'dark' ? 1 : 0;
+    list.innerHTML = ((cognis.data || {}).lines || []).map(function (line) {
+      var hue = (HUES[line.colour] || HUES.sky)[dark];
+      return '<li style="--h:' + hue + '"><b>' + esc(line.title) + '</b><p>' + esc(line.summary) + '</p><small>' + esc(line.people) + '</small></li>';
+    }).join('');
+  }
+  cognis.on('data', render);
+  cognis.on('theme', render);
+  render();
+})();
+</script>

@@ -1,0 +1,166 @@
+{
+  "type": "dashboard",
+  "title": "${t:title}",
+  "metadata": {
+    "viewer_identity": {
+      "label": "${t:title}",
+      "icon": {
+        "name": "calendar",
+        "alt": "${t:title}"
+      },
+      "accent": "#b8560c"
+    }
+  },
+  "timezone": "UTC",
+  "data_sources": {
+    "pixels": {
+      "artifact": "art_00000000000000000000000000000000"
+    }
+  },
+  "params": {
+    "year": {
+      "type": "text",
+      "max_length": 4,
+      "default": "",
+      "transient": true
+    }
+  },
+  "blocks": [
+    {
+      "type": "custom",
+      "title": "${t:t_poster}",
+      "source": "<p>Open the live Year in Pixels poster.</p>",
+      "height": 1000,
+      "fallback": "${t:f_poster}",
+      "params": [
+        "year"
+      ],
+      "actions": [
+        "record_day"
+      ],
+      "data": {
+        "settings": {
+          "query": "SELECT key, value FROM pixels.settings WHERE key = 'question' OR starts_with(key, 'label_') ORDER BY key"
+        },
+        "clock": {
+          "query": "SELECT CAST(today AS VARCHAR) AS today, coalesce(try_cast($year AS INTEGER), year(today)) AS year FROM pixels.local_clock"
+        },
+        "days": {
+          "query": "SELECT CAST(date AS VARCHAR) AS date, value, note FROM pixels.days WHERE date = (SELECT today FROM pixels.local_clock) OR year(date) = coalesce(try_cast($year AS INTEGER), (SELECT year(today) FROM pixels.local_clock)) ORDER BY date LIMIT 367"
+        },
+        "streak": {
+          "query": "SELECT length, month(start_date) AS start_month, month(end_date) AS end_month FROM pixels.good_streaks WHERE year = coalesce(try_cast($year AS INTEGER), (SELECT year(today) FROM pixels.local_clock)) ORDER BY length DESC, start_date LIMIT 1"
+        }
+      }
+    },
+    {
+      "type": "grid",
+      "layout": "equal",
+      "blocks": [
+        {
+          "type": "metric",
+          "title": "${t:m_streak}",
+          "description": "${t:m_streak_d}",
+          "unit": "${t:unit_days}",
+          "value": {
+            "query": "SELECT coalesce(max(length), 0) AS value FROM pixels.good_streaks WHERE year = coalesce(try_cast($year AS INTEGER), (SELECT year(today) FROM pixels.local_clock))"
+          }
+        },
+        {
+          "type": "metric",
+          "title": "${t:m_best}",
+          "description": "${t:m_best_d}",
+          "value": {
+            "query": "SELECT coalesce((SELECT list_extract(['${q:m_jan}', '${q:m_feb}', '${q:m_mar}', '${q:m_apr}', '${q:m_may}', '${q:m_jun}', '${q:m_jul}', '${q:m_aug}', '${q:m_sep}', '${q:m_oct}', '${q:m_nov}', '${q:m_dec}'], month(date_trunc('month', date))) FROM pixels.days WHERE year(date) = coalesce(try_cast($year AS INTEGER), (SELECT year(today) FROM pixels.local_clock)) GROUP BY date_trunc('month', date) ORDER BY avg(value) DESC, date_trunc('month', date) LIMIT 1), '—') AS value"
+          }
+        },
+        {
+          "type": "metric",
+          "title": "${t:m_rec}",
+          "description": "${t:m_rec_d}",
+          "value": {
+            "query": "WITH bounds AS (SELECT today, coalesce(try_cast($year AS INTEGER), year(today)) AS y FROM pixels.local_clock), elapsed AS (SELECT greatest(0, date_diff('day', make_date(y, 1, 1), least(today + 1, make_date(y + 1, 1, 1)))) AS total, y, today FROM bounds) SELECT count(d.date)::VARCHAR || ' ${q:of} ' || total AS value FROM elapsed LEFT JOIN pixels.days d ON year(d.date) = y AND d.date <= today GROUP BY total"
+          }
+        },
+        {
+          "type": "metric",
+          "title": "${t:m_great}",
+          "description": "${t:m_great_d}",
+          "unit": "${t:unit_days}",
+          "value": {
+            "query": "SELECT count(*) AS value FROM pixels.days WHERE value = 5 AND year(date) = coalesce(try_cast($year AS INTEGER), (SELECT year(today) FROM pixels.local_clock))"
+          }
+        }
+      ]
+    },
+    {
+      "type": "custom",
+      "title": "${t:t_week}",
+      "source": "<p>Open the live dashboard to see your average mood by weekday.</p>",
+      "height": 225,
+      "fallback": "${t:f_week}",
+      "params": [
+        "year"
+      ],
+      "data": {
+        "week": {
+          "query": "SELECT isodow(date) AS weekday, round(avg(value), 1) AS average FROM pixels.days WHERE year(date) = coalesce(try_cast($year AS INTEGER), (SELECT year(today) FROM pixels.local_clock)) GROUP BY isodow(date) ORDER BY weekday"
+        }
+      }
+    }
+  ],
+  "actions": {
+    "record_day": {
+      "label": "${t:act_label}",
+      "description": "${t:act_desc}",
+      "confirm_in_view": false,
+      "inputs": {
+        "value": {
+          "type": "number",
+          "min": 1,
+          "max": 5,
+          "label": "${t:in_value}",
+          "required": true
+        },
+        "date": {
+          "type": "text",
+          "label": "${t:in_date}",
+          "max_length": 10
+        },
+        "note": {
+          "type": "text",
+          "label": "${t:in_note}",
+          "max_length": 500
+        }
+      },
+      "workflow": {
+        "steps": [
+          {
+            "name": "save",
+            "type": "tool_call",
+            "tool_call": {
+              "tool": "data_sql",
+              "allow_side_effects": true,
+              "fail_on_error": true,
+              "args": {
+                "sources": {
+                  "pixels": "{{ sources.pixels }}"
+                },
+                "params": {
+                  "value": "{{ inputs.value }}",
+                  "date": "{{ inputs.date or '' }}",
+                  "note": "{{ inputs.note or '' }}"
+                },
+                "sql": [
+                  "SELECT CASE WHEN $value IS NULL OR $value NOT IN (1, 2, 3, 4, 5) THEN error('${q:err_value}') WHEN $date <> '' AND (NOT regexp_full_match($date, '[0-9]{4}-[0-9]{2}-[0-9]{2}') OR try_cast($date AS DATE) IS NULL) THEN error('${q:err_date}') WHEN NOT EXISTS (SELECT 1 FROM pixels.local_clock) THEN error('${q:err_tz}') END",
+                  "INSERT INTO pixels.days (date, value, note, source) SELECT coalesce(try_cast(nullif($date, '') AS DATE), today), $value, nullif(trim($note), ''), 'dashboard' FROM pixels.local_clock ON CONFLICT (date) DO UPDATE SET value = excluded.value, note = excluded.note, source = excluded.source"
+                ],
+                "commit": "${t:commit}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

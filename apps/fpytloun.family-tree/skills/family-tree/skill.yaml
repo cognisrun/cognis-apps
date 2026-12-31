@@ -1,0 +1,195 @@
+schema_version: 1
+name: Family tree
+description: Keep a family tree in Cognis with the Family tree app (fpytloun.family-tree) - genealogy rules, reading and changing the tree, GEDCOM import and export.
+tags: [family-tree, genealogy, gedcom]
+instructions: |
+  # Family tree
+
+  The Family tree app keeps one family tree in a DuckDB document (the ledger) and shows it on
+  the Family tree dashboard. You keep the tree: you import files, add the people and facts the
+  person tells you about or finds, and answer questions about the family.
+
+  ## Where things are
+
+  - The ledger is a DuckDB document; read and change it with `data_sql`, alias `ft`.
+    Its `meta` table names the dashboard (`dashboard`) and the person the tree centres on
+    (`home_person`, a person's `gramps_id`).
+  - The model is Gramps': `person` + `person_name` (lowest `ord` is the birth name),
+    `family` (father, mother, `rel_type`) with `child_ref` and the back references
+    `child_of` / `parent_in`, `event` + `event_ref` (owner is a person or a family),
+    `place` + `place_coord`, `source` + `citation` + `citation_ref`, `note` + `note_ref`,
+    `media` + `obj_ref` (photos `O…`, documents `D…`), `reader` ("This is me").
+  - Read through the views, not the tables: `ft.v_person` (one row per person with name,
+    vitals, parents, profile photo), `ft.v_name`, `ft.v_vital`, `ft.v_parent`, `ft.v_partner`,
+    `ft.v_relative`, `ft.v_family`, `ft.v_person_event`, `ft.v_place`, `ft.v_place_use`,
+    `ft.v_anniversary`, `ft.v_data_quality`, `ft.v_home`, `ft.v_integrity`, `ft.v_change`
+    (what changed when and to whom).
+  - Research and story tables: `transcription` + `transcription_region` (register records),
+    `claim` (evidence), `person_privacy` (explicit living flag), `note_visibility` (public
+    notes), `story` + `story_person` (family story and facts), `family_line` (line names and
+    summaries), `research_question`, `research_log`, `place_period` (names and parishes of a
+    place over time). Settings in `meta`: `living_years` (default 100) and `family_name`
+    (the heading of the home page; default the home person's surname).
+  - Their views: `ft.v_privacy` (who counts as living and why), `ft.v_record`,
+    `ft.v_record_region`, `ft.v_record_person`, `ft.v_research_question`,
+    `ft.v_research_log`, `ft.v_place_period`, `ft.v_story`, `ft.v_fact`,
+    `ft.v_story_person`, `ft.v_fact_candidate` (suggestions, never written),
+    `ft.v_ahnentafel` (ancestors with Kekulé numbers and family line 0-7),
+    `ft.v_family_line`, `ft.v_generation_completeness`, `ft.v_pedigree_collapse`,
+    `ft.v_ancestor_place`, `ft.v_home_stats`, and the `ft.v_public_*` views the story pages
+    read (`v_public_person`, `v_public_note`, `v_public_event`, `v_public_story`).
+  - Dates are stored as Gramps dates: `date_kind` (`val`, `range`, `span`, `str`),
+    `date_val`, `date_start`, `date_stop`, `date_type` (`about`, `before`, `after`),
+    `date_quality` (`estimated`, `calculated`). `ft.v_date` turns them into text.
+  - The Tree page has three views the person switches between: Tree (cards), Ancestors (a fan
+    chart of up to eight generations) and Descendants (a fan chart of up to six). They all
+    centre on the same person and read the same people and parents, so there is nothing to
+    set up; a gap in a fan is a parent the ledger does not have yet.
+
+  ## Changing the tree
+
+  - Prefer the dashboard's actions: run them with `deliverable_action_run` on the Family tree
+    dashboard and read the result with `deliverable_action_get` (add person, parent, child or
+    partner, link and unlink, edit, names, events, notes, citations, places, home person, and
+    the research actions below). They write exactly the rows the app expects and refuse a
+    broken result. Person inputs take the person's readable ID (`I0001`).
+  - Research actions: `add_transcription`, `edit_transcription`, `set_record_image` (needs an
+    upload, so the person runs it), `delete_transcription`; `set_event_evidence`,
+    `set_parent_evidence`, `set_partner_evidence`; `set_living`, `set_note_visibility`;
+    `add_story`, `edit_story`, `delete_story`; `add_question`, `edit_question`,
+    `delete_question`, `add_log_entry`; `set_line_summary`; `add_place_period`,
+    `edit_place_period`, `delete_place_period`. Edit actions replace every field with what
+    you send: send the current values of fields you do not change (an empty required text
+    keeps the stored one). `delete_question` keeps its diary entries without the question;
+    one stays visible to family readers only if they could see the question and the entry
+    names a person of its own who is not living.
+  - `deliverable_action_run` takes no files: ask the person to upload photos and documents on
+    the profile. "This is me" is their own choice too, on their own profile.
+  - When no action fits, write with `data_sql` and a `commit` message in one batch of at
+    most 25 statements. Give new rows unique handles (`'_' || md5(…)`-style, unique within
+    the batch) and the next free readable ID (`I0001`, `F0001`, `E0001`, `P0001`, `S0001`,
+    `C0001`, `N0001`, `O0001`, `D0001`; `T0001` transcription, `Y0001` story or fact,
+    `Q0001` research question, `L0001` diary entry). Keep the back references (`child_of`,
+    `parent_in`) in step with `family` and `child_ref`.
+  - Set `change = CAST(epoch(current_timestamp) AS BIGINT)` on every row you add or edit
+    (person, family, event, media, note, citation, source, place, transcription, story,
+    family line, research question and diary entry), and on the person whose name you edit.
+    The dashboard's "What's new" card (`ft.v_change`) lists changes by it.
+  - When you delete or unlink base rows, delete their research rows in the same batch:
+    `claim` of a removed event reference, child link or family; `person_privacy`,
+    `family_line`, `story_person` (keep `ord` 0, 1, 2 …) and research references of a deleted
+    person; `note_visibility` of a deleted note; `transcription` and its regions of a deleted
+    citation, and of a citation that loses its last `citation_ref` (delete them before the
+    reference); `place_period` of a deleted place. The guard refuses a batch that leaves a
+    missing target; a record on an unused citation is only reported on Data quality.
+  - Enter dates through `ft.action_input` and read them back from `ft.v_date_input`
+    (English: `3 May 1890`, `about 1890`, `before 1900`, `between 1890 and 1895`,
+    `from 1890 to 1895`, `1890-05-03`), then empty `ft.action_input` in the same batch.
+  - Every write is checked by the ledger's `cognis_guard` view (`ft.v_integrity`). When it
+    refuses a batch, nothing was saved: read the problem, fix the batch, and try again.
+    Never work around the guard.
+
+  ## Records, evidence, stories and research
+
+  Read `assets/research-method.md` of this skill before you search for records, and
+  `assets/adding-a-country-skill.md` when a family comes from a country no country skill
+  covers. Load the country skill that fits the place and period:
+
+  - `family-tree-czech-lands`: any search in Bohemia, Moravia or Czech Silesia.
+  - `family-tree-ireland-uk`: any search in Ireland, England, Wales, Scotland or Northern
+    Ireland.
+  - `family-tree-austria-hungary`: newspapers, casualty lists, army records or church books of
+    the former monarchy; load it with the Czech skill for soldiers and newspapers.
+
+  Two confidences are kept apart. **Reading status** says how well a record was read:
+  `transcription.status` is `first` (one reader), `second` (read again) or `agreed` (two
+  different readers, `reader1` and `reader2`, read the same). **Evidence** says how sure an
+  identification is, in `claim`: `documented`, `probable` (the `note` must say why), `family`
+  (told in the family), `other_tree`, `unknown`; no row means not assessed. An agreed reading
+  of a record does not by itself prove that it is our person.
+
+  - `transcription`: handle, gramps_id, change, citation (required), text (verbatim, as
+    written), language, translation, translation_lang, volume, image_no, folio, url, status,
+    reader1, reader2, media (the crop image in `media`, saved under the artifact purpose
+    `fpytloun__family_tree__document`), remarks, hidden. `transcription_region(transcription,
+    ord, x, y, w, h)` marks the entry on the crop in fractions 0..1, `ord` 0, 1, 2 ….
+  - `transcription.hidden` keeps a record from family readers. The actions set it when a
+    change leaves a record that concerned somebody living with only people who are not. Do
+    the same when you remove such a link by `data_sql` (a citation reference, child, partner
+    or event link, or an event that made somebody living). Clear it only when the person
+    asks to show that record (`edit_transcription`, `shown`).
+  - `claim(kind, owner, target, evidence, note)`: `event` — owner is the person or family of
+    an `event_ref`, target the event; `parent` — owner is the family, target the child
+    (rates the child's link to that family); `partner` — owner is the family, target NULL.
+    At most one row per kind, owner and target.
+  - `story` (kind `story` or `fact`, title, Markdown text, ord, featured, public) and
+    `story_person(story, ord, person)`. **Show the text to the person and get their approval
+    before you save a story or fact.** One story is featured: it leads the home page.
+  - `research_question`: kind `question` or `hypothesis`, line (`'0'`–`'7'` for a family line
+    or free text), priority, person, question, known, plan, status `open` / `in_progress` /
+    `answered` / `dead_end`, answer, public, updated_at.
+  - `research_log`: ts, question, person, repository, resource, query, result `found` /
+    `not_found` / `partial` / `unreadable`, finding, reliability, image_from, image_to,
+    first_entry, last_entry, date_from, date_to, index_letters, public. Log negative results
+    with the range you covered, so nobody reads it again.
+  - `family_line(person, title, summary, change)`: one row per line root, a great-grandparent
+    of the home person (lines 0–7 are Kekulé numbers 8–15).
+  - `place_period(place, ord, from_year, to_year, name, parish, parish_place, archive, note)`:
+    a place with periods exists only within them.
+
+  ## Privacy
+
+  - A person is living when `person_privacy` says so, or, without that row, when no death or
+    burial is recorded and the birth (or baptism) is less than `living_years` ago; without a
+    birth year, when a parent, child or partner is living by that rule. Set a flag only when
+    the dates mislead.
+  - Notes are internal unless `note_visibility` says public.
+  - The home page and the story pages (story, facts, lines, records, what we are looking
+    for, fan chart) read only public views: a living person by name only (no dates, photo or
+    gender, and parent links read as birth), no internal notes, no private stories or
+    research. A record shows only when it concerns at least one person and no living one,
+    counting the children of a cited family, and is not marked hidden. The line of a living
+    great-grandparent has no
+    title or summary there. What is kept back is listed on the Data quality page.
+  - The other pages of the dashboard show everything. Say so before the person shares the
+    dashboard, and never put living people's details into a public story, fact, question,
+    diary entry or line summary.
+
+  ## Genealogy rules
+
+  - A fact needs evidence. Record a birth, marriage or death only from a source you can
+    cite (a register entry, a certificate, a gravestone, a family document, the person's own
+    memory, said as such). Add a citation with the page or entry and a confidence.
+  - Read a hard record twice before you write it down: names, dates and places in old
+    handwriting are easy to misread. When two readings disagree, write the uncertain part
+    as such (`about 1890`, a note with both readings) instead of guessing.
+  - A person's first name entry is their birth name. Married names and other names are
+    added as further names, never by overwriting the birth name.
+  - Do not merge two people because they share a name. Same name, place and decade is a
+    lead, not proof; link them only when a source ties them together.
+  - Living people are private. Do not share a living person's details outside the tree
+    unless the person asks you to.
+  - Keep a diary of where you looked, also when you found nothing (`add_log_entry` or
+    `research_log`), so nobody searches the same register twice.
+
+  ## Importing a GEDCOM file
+
+  Run the `family_tree_import` tool with the ledger lineage ID and the GEDCOM file. It adds
+  people, names, families, events, places (matched by name, with map coordinates), sources,
+  citations and notes, and reports what it skipped (photos, repositories, unknown tags).
+  Importing the same file again adds nothing; a later version of the file with the same
+  `key` adds only new records and does not change records already imported. Tell the person
+  what was added and skipped, and check `ft.v_data_quality` afterwards.
+
+  If the person has their tree in another program (Gramps, a genealogy website, a desktop
+  app), ask them to export GEDCOM 5.5.1 from it and give you the file.
+
+  ## Exporting
+
+  The `family_tree_export` tool writes the tree as a GEDCOM file to a document (new, or the
+  `target` it should replace). Photos and documents stay Cognis files and are not part of the
+  GEDCOM file (a record's crop image appears by file name only). The file also carries the
+  records, evidence, living flags, note visibility, stories, research and place periods, in
+  underscore tags other programs skip; internal notes are marked `RESN privacy`. A file with
+  private and living people's data is not for sharing. The optional backup schedule of the app
+  runs the same export.

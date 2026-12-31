@@ -1,0 +1,63 @@
+{
+  "workflow_id": "year-in-pixels-checkin",
+  "name": "${t:wf_name}",
+  "description": "${t:wf_desc}",
+  "interaction": {
+    "mode": "none"
+  },
+  "steps": [
+    {
+      "name": "checkin_text",
+      "type": "tool_call",
+      "tool_call": {
+        "tool": "data_sql",
+        "allow_side_effects": true,
+        "fail_on_error": true,
+        "args": {
+          "sources": {
+            "pixels": "{{ vars.pixels }}"
+          },
+          "sql": "WITH state AS (\n  SELECT (SELECT value FROM pixels.settings WHERE key = 'question') AS question,\n         (SELECT string_agg(right(key, 1) || ' ' || value, ' · ' ORDER BY key) FROM pixels.settings WHERE starts_with(key, 'label_')) AS choices,\n         EXISTS (SELECT 1 FROM pixels.days WHERE date = clock.today) AS recorded,\n         CASE WHEN day(today) = 1 THEN list_extract(['${q:m_jan}', '${q:m_feb}', '${q:m_mar}', '${q:m_apr}', '${q:m_may}', '${q:m_jun}', '${q:m_jul}', '${q:m_aug}', '${q:m_sep}', '${q:m_oct}', '${q:m_nov}', '${q:m_dec}'], month(today - INTERVAL 1 MONTH)) || ' ' || CAST(year(today - INTERVAL 1 MONTH) AS VARCHAR) END AS month,\n         count(d.date) AS entries, round(avg(d.value), 1) AS average\n  FROM pixels.local_clock clock\n  LEFT JOIN pixels.days d ON day(today) = 1 AND d.date >= date_trunc('month', today) - INTERVAL 1 MONTH AND d.date < date_trunc('month', today)\n  GROUP BY today\n), parts AS (\n  SELECT CASE WHEN NOT recorded THEN question END AS question,\n         CASE WHEN NOT recorded THEN concat_ws(chr(10) || chr(10), question, choices, '${q:wf_reply}') END AS reminder,\n         replace('${q:wf_reflection}', '{m}', month) AS title,\n         CASE WHEN entries = 0 THEN '${q:wf_no_days}' ELSE replace(replace(CASE WHEN entries = 1 THEN '${q:wf_recorded_one}' WHEN entries BETWEEN 2 AND 4 THEN '${q:wf_recorded_few}' ELSE '${q:wf_recorded_other}' END, '{n}', CAST(entries AS VARCHAR)), '{a}', CAST(average AS VARCHAR)) END AS reflection\n  FROM state\n)\nSELECT coalesce(question, title) AS summary,\n       concat_ws(chr(10) || chr(10), reminder, title || ': ' || reflection) AS content,\n       question IS NOT NULL OR title IS NOT NULL AS needs_notice\nFROM parts"
+        },
+        "outputs": {
+          "summary": "{{ result.value.rows[0].summary }}",
+          "content": "{{ result.value.rows[0].content }}",
+          "needs_notice": "{{ result.value.rows[0].needs_notice }}"
+        }
+      }
+    },
+    {
+      "name": "needs_notice",
+      "type": "condition",
+      "condition": {
+        "if": "{{ steps.checkin_text.outputs.needs_notice }}",
+        "then": "send",
+        "else": "quiet"
+      }
+    },
+    {
+      "name": "quiet",
+      "type": "complete",
+      "complete": {
+        "status": "completed",
+        "summary": "${t:wf_quiet}",
+        "notification": {
+          "mode": "silent",
+          "reason": "${t:wf_quiet_why}"
+        }
+      }
+    },
+    {
+      "name": "send",
+      "type": "complete",
+      "complete": {
+        "status": "completed",
+        "summary": "{{ steps.checkin_text.outputs.summary }}",
+        "content": "{{ steps.checkin_text.outputs.content }}",
+        "notification": {
+          "mode": "direct"
+        }
+      }
+    }
+  ]
+}

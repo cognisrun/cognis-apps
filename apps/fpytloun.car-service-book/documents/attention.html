@@ -1,0 +1,68 @@
+<div id="app"></div>
+<style>
+body{margin:0;color:var(--cognis-text);font:14px/1.45 var(--cognis-font-sans),system-ui,sans-serif}
+.line{display:flex;align-items:center;gap:12px;padding:6px 0;overflow-wrap:anywhere}
+.critical,.warning{border-inline-start:3px solid var(--tone);padding-inline-start:12px;margin:6px 0;background:color-mix(in srgb,var(--tone) 7%,transparent)}
+.critical{--tone:#b73022}.warning{--tone:#986200}
+html[data-theme=dark] .critical{--tone:#ff9684}html[data-theme=dark] .warning{--tone:#ffc866}
+strong{color:var(--tone)}summary,button{cursor:pointer;min-height:44px;line-height:44px}
+summary{color:color-mix(in srgb,currentColor 78%,transparent)}
+button{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;margin-inline-start:auto;white-space:nowrap}
+.group{display:flex;flex-wrap:wrap;gap:12px 24px;margin-block:6px}
+.group b{display:block;font-size:1.2em}
+.chip{border-radius:1em;padding:4px 10px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent)}
+.positive{--tone:#126544}html[data-theme=dark] .positive{--tone:#8edfc1}
+</style>
+<script>
+const app=document.getElementById('app');
+function add(parent,tag,text,cls=''){
+  const el=document.createElement(tag);
+  el.className=cls;el.textContent=text;parent.append(el);return el;
+}
+function line(parent,r){
+  const row=add(parent,'div','','line '+r.tone);
+  const label=add(row,'div','');
+  if(r.tone!=='info') add(label,'strong',r.status+' · ');
+  add(label,'b',r.name+' · ');
+  add(label,'span',r.detail);
+  if(r.item==='issue'){
+    const b=add(row,'button','${t:ra_resolve}');
+    b.addEventListener('click',async()=>{
+      b.disabled=true;
+      try{await cognis.runAction('resolve_issue',{issue:r.ref})}
+      catch{add(row,'span','${t:failed}').setAttribute('role','alert')}
+      finally{b.disabled=false}
+    });
+  }
+}
+cognis.on('data',()=>{
+  const {items,cost,status,units}=cognis.data;
+  const {currency,distance_unit}=units[0];
+  const format=n=>Number(n).toLocaleString('${t:locale}');
+  if(!items)return;
+  const open=app.querySelector('details')?.open;
+  app.replaceChildren();
+  const group=add(app,'div','','group');
+  if(cost?.length){
+    add(group,'div','${t:lifetime} · '+format(cost[0].lifetime)+' '+(currency==='CZK'?'Kč':currency));
+  }
+  if(status){
+    const s=status[0];
+    if(!s)return;
+    const labels={critical:'${t:st_overdue}',warning:'${t:st_soon}',unknown:'${t:st_check}',positive:'${t:st_ok}',ok:'${t:st_ok}'};
+    for(const [label,tone,date] of [['${t:k_oil}',s.oil_status,[s.oil,s.oil_due_km==null?'':format(s.oil_due_km)+' '+distance_unit].filter(Boolean).join(' / ')],[s.inspection_name,s.inspection_status,s.inspection]]){
+      add(group,'span',[label,labels[tone],date].filter(Boolean).join(' · '),'chip '+(tone==='ok'?'positive':tone));
+    }
+    items.forEach(r=>line(app,r));
+    return;
+  }
+  items.filter(r=>r.tone!=='info').forEach(r=>line(app,r));
+  const hints=items.filter(r=>r.tone==='info');
+  if(hints.length){
+    const details=add(app,'details','');
+    details.open=!!open;
+    add(details,'summary','${t:hints} ('+hints.length+')');
+    hints.forEach(r=>line(details,r));
+  }
+});
+</script>

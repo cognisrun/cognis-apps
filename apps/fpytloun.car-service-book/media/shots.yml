@@ -1,0 +1,27 @@
+accent: "#1f4e8c"
+shots:
+  - id: garage
+    page: garage
+    anchor: /pages/0/blocks/0
+    theme: light
+    headline: Every car at a glance
+    subline: Due dates and costs in one place
+  - id: car
+    page: car-family-wagon
+    anchor: /pages/1/blocks/0
+    theme: light
+    headline: Open any car
+    subline: Status, odometer and details together
+  - id: service
+    page: car-family-wagon
+    anchor: /pages/1/blocks/4
+    theme: light
+    action: Add service record
+    headline: Log a service
+    subline: Record work, mileage and cost
+  - id: spending
+    page: garage
+    anchor: /pages/0/blocks/4
+    theme: light
+    headline: Know what driving costs
+    subline: Compare spending by car and kind of work

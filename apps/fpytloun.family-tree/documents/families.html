@@ -1,0 +1,59 @@
+<div id=app></div><style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--cognis-text);font:14px/1.4 var(--cognis-font-sans),system-ui,sans-serif}
+:root{--bd:color-mix(in srgb,var(--cognis-text) 18%,transparent);--soft:color-mix(in srgb,var(--cognis-text) 68%,transparent);--g:#2f6b4a;--g2:#b9761c}
+html[data-theme=dark]{--g:#7cc79a;--g2:#e8b24a}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.f{display:grid;gap:4px;padding:12px;border:1.5px solid var(--bd);border-radius:16px;background:color-mix(in srgb,var(--cognis-text) 4%,transparent)}
+.p{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:52px;padding:4px 6px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.p:hover,.p:focus-visible{background:color-mix(in srgb,var(--cognis-text) 7%,transparent)}
+.av{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--cognis-text);font-weight:700;font-size:15px;background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--cognis-text)}
+.p.b .av{background:color-mix(in srgb,var(--g2) 22%,transparent)}
+.p b{display:block;font-weight:600;overflow-wrap:anywhere}.p small{display:block;color:var(--soft);font-size:12.5px}
+.rel{display:flex;align-items:center;gap:8px;margin:0 0 0 18px;color:var(--soft);font-size:13px}
+.rel:before{content:"";width:2px;height:16px;border-radius:1px;background:var(--bd);margin:0 21px 0 0}
+.rel i{font-style:normal;padding:1px 10px;border-radius:10px;background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g);font-weight:600;font-size:12.5px}
+.ft{margin:4px 6px 2px;padding-top:8px;border-top:1.5px solid var(--bd);color:var(--soft);font-size:13px}
+.sk{height:132px;border-radius:16px;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--cognis-text) 10%,transparent) 50%,transparent 70%) 0 0/300% 100%,color-mix(in srgb,var(--cognis-text) 6%,transparent);animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-300% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.empty{padding:26px 16px;border:1.5px dashed var(--bd);border-radius:16px;text-align:center;color:var(--soft)}.empty b{display:block;color:var(--cognis-text);font-size:16px}
+</style><script>
+(function () {
+  var root = document.getElementById('app');
+  var T = {none: "${t:empty_families}", noneB: "${t:empty_families_body}", zero: "${t:fam_no_children}", unk: "${t:person_unknown}"};
+  var COUNT = {one: "${t:fam_child_one}", few: "${t:fam_children_few}", other: "${t:fam_children}"};
+  var LOCALE = "${t:locale}", plural = new Intl.PluralRules(LOCALE), collator = new Intl.Collator(LOCALE, {sensitivity: 'base'});
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  // Initials come from letters only (after NFC, so a decomposed "Č" is one letter), so "?? Smith" gives "S"; a person without a given name or surname gives "?".
+  function ini(s, named) { var w = named ? String(s || '').normalize('NFC').match(/\p{L}+/gu) : null; return w ? esc((Array.from(w[0])[0] + (w.length > 1 ? Array.from(w[w.length - 1])[0] : '')).toLocaleUpperCase(LOCALE)) : '?'; }
+  function who(name, id, cls, named) {
+    var label = name || T.unk;
+    return '<button class="p ' + cls + '"' + (id ? ' data-id="' + esc(id) + '"' : ' disabled') + '><span class="av" aria-hidden="true">' + ini(name, named) + '</span><span><b>' + esc(label) + '</b></span></button>';
+  }
+  function render() {
+    var rows = (cognis.data || {}).families;
+    if (!rows) { root.innerHTML = '<ul aria-busy="true"><li class="sk"></li><li class="sk"></li><li class="sk"></li></ul>'; return; }
+    // By the surname of the father, else of the mother; families without any come last.
+    rows = rows.slice().sort(function (a, b) {
+      var sa = a.father_surname || a.mother_surname || '', sb = b.father_surname || b.mother_surname || '';
+      return (sa ? 0 : 1) - (sb ? 0 : 1) || collator.compare(sa, sb) ||
+        collator.compare(a.father_given || a.mother_given || '', b.father_given || b.mother_given || '') || collator.compare(a.gramps_id, b.gramps_id);
+    });
+    if (!rows.length) { root.innerHTML = '<div class="empty"><b>' + esc(T.none) + '</b>' + esc(T.noneB) + '</div>'; return; }
+    var h = '<ul>';
+    rows.forEach(function (f) {
+      var n = Number(f.children), rel = [f.relation, f.married].filter(Boolean).join(' · ');
+      h += '<li class="f">' + who(f.father, f.father_id, 'a', f.father_surname || f.father_given) + (rel ? '<div class="rel"><i>' + esc(rel) + '</i></div>' : '<div class="rel"></div>') + who(f.mother, f.mother_id, 'b', f.mother_surname || f.mother_given) +
+        '<div class="ft">' + esc(n === 0 ? T.zero : (COUNT[plural.select(n)] || COUNT.other).replace('{n}', n)) + '</div></li>';
+    });
+    root.innerHTML = h + '</ul>';
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-id]');
+    if (b) cognis.setParam('person', b.dataset.id).catch(function () {});
+  });
+  cognis.on('data', render);
+  render();
+})();
+</script>

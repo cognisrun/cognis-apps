@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "id": "fpytloun.car-service-book",
+  "name": "Car service book",
+  "version": "1.0.11",
+  "publisher": "fpytloun",
+  "license": "Apache-2.0",
+  "summary": "A service book for your cars: what was done, what is due next and what it costs.",
+  "description_asset": "README.md",
+  "changelog_asset": "CHANGELOG.md",
+  "store": {
+    "tagline": "Service history, due dates and running costs for every car you own.",
+    "category": "home",
+    "keywords": [
+      "car",
+      "service",
+      "maintenance",
+      "inspection",
+      "mileage",
+      "costs"
+    ],
+    "icon": "media/icon.svg",
+    "banner": "media/store-banner.webp",
+    "screenshots": [
+      {
+        "src": "media/panel-garage.webp",
+        "caption": "Every car at a glance. Due dates and costs in one place."
+      },
+      {
+        "src": "media/panel-car.webp",
+        "caption": "Open any car. Status, odometer and details together."
+      },
+      {
+        "src": "media/panel-service.webp",
+        "caption": "Log a service. Record work, mileage and cost."
+      },
+      {
+        "src": "media/panel-spending.webp",
+        "caption": "Know what driving costs. Compare spending by car and kind of work."
+      },
+      {
+        "src": "media/desktop.webp",
+        "caption": "Desktop view of Car service book"
+      }
+    ]
+  },
+  "requires_cognis": "0.25.1",
+  "skills": [
+    "car-service-book"
+  ],
+  "images": [
+    {
+      "name": "icon",
+      "path": "images/icon.svg",
+      "alt": "Car service book"
+    },
+    {
+      "name": "car",
+      "path": "images/car.png",
+      "alt": "Illustration of a car"
+    }
+  ],
+  "app": {
+    "icon": {
+      "image": "icon"
+    },
+    "accent": "blue",
+    "category": "home",
+    "entry": "dashboard"
+  },
+  "agent_brief_asset": "setup.md",
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "agent_id",
+      "timezone"
+    ],
+    "properties": {
+      "agent_id": {
+        "type": "string",
+        "title": "Agent",
+        "description": "The agent that runs the dashboard actions and keeps the book.",
+        "x-cognis": "agent"
+      },
+      "timezone": {
+        "type": "string",
+        "title": "Time zone",
+        "x-cognis": "timezone",
+        "x-cognis-create-only": true
+      },
+      "currency": {
+        "type": "string",
+        "title": "Currency",
+        "description": "A three-letter currency code, such as EUR or USD.",
+        "pattern": "^[A-Z]{3}$",
+        "default": "EUR"
+      },
+      "distance_unit": {
+        "type": "string",
+        "title": "Distance unit",
+        "enum": [
+          "km",
+          "mi"
+        ],
+        "default": "km"
+      },
+      "inspection_name": {
+        "type": "string",
+        "title": "Name of the periodic inspection",
+        "description": "How the roadworthiness test is called where you live, such as MOT or Inspection.",
+        "maxLength": 40,
+        "default": "Inspection"
+      },
+      "check": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "title": "Monthly check",
+        "description": "An agent looks over all cars and writes to you only when something is due or uncertain.",
+        "additionalProperties": false,
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "title": "Agent",
+            "description": "Leave blank to use the agent who keeps the book.",
+            "x-cognis": "agent"
+          },
+          "cron": {
+            "type": "string",
+            "title": "Schedule",
+            "x-cognis": "cron",
+            "default": "0 9 1 * *"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Run the monthly check",
+            "default": true
+          },
+          "extra_vars": {
+            "type": "object",
+            "title": "Extra settings",
+            "default": {}
+          }
+        },
+        "default": null
+      }
+    }
+  },
+  "resources": [
+    {
+      "key": "book",
+      "kind": "duckdb_artifact",
+      "title": "Car service book data",
+      "alias": "book",
+      "create_sql": [
+        {
+          "$asset": "schema/schema.sql"
+        }
+      ],
+      "meta": {
+        "table": "meta",
+        "key_column": "key",
+        "value_column": "value"
+      },
+      "version": {
+        "key": "schema_version",
+        "value": "1",
+        "message": "This book uses a different format. Ask your agent to update it before setting up the app."
+      },
+      "maintain": [
+        {
+          "name": "guard",
+          "sql": {
+            "$asset": "schema/guard.sql"
+          },
+          "digest_row": "guard_digest"
+        },
+        {
+          "name": "views",
+          "sql": {
+            "$asset": "schema/views.sql"
+          },
+          "digest_row": "views_digest"
+        }
+      ]
+    },
+    {
+      "key": "grant",
+      "kind": "artifact_grant",
+      "distinct": true,
+      "for_each": {
+        "$eval": "[{'agent_id': config.agent_id}] + ([{'agent_id': config.check.agent_id}] if config.check and (config.check.agent_id | default('')) else [])"
+      },
+      "for_each_key": {
+        "$eval": "item.agent_id"
+      },
+      "artifact": {
+        "$eval": "res.book.id"
+      },
+      "agent_id": {
+        "$eval": "item.agent_id"
+      },
+      "permission": "write"
+    },
+    {
+      "key": "settings",
+      "kind": "duckdb_rows",
+      "artifact": {
+        "$eval": "res.book.id"
+      },
+      "alias": "book",
+      "table": "settings",
+      "key_column": "key",
+      "value_column": "value",
+      "rows": {
+        "timezone": {
+          "$eval": "config.timezone"
+        },
+        "currency": {
+          "$eval": "config.currency"
+        },
+        "distance_unit": {
+          "$eval": "config.distance_unit"
+        },
+        "inspection_name": {
+          "$eval": "config.inspection_name"
+        }
+      }
+    },
+    {
+      "key": "workflow.check",
+      "kind": "workflow",
+      "when": {
+        "$eval": "config.check is not none"
+      },
+      "workflow_id": {
+        "$text": "car-check-{{ res.book.id[4:16] }}"
+      },
+      "definition": {
+        "$asset": "workflows/car-check.json",
+        "as": "json"
+      }
+    },
+    {
+      "key": "dashboard",
+      "kind": "rich_document",
+      "template": "documents/dashboard.rich.json",
+      "bindings": {
+        "book": {
+          "$eval": "res.book.id"
+        },
+        "timezone": {
+          "$eval": "config.timezone"
+        },
+        "currency": {
+          "$eval": "config.currency"
+        },
+        "distance_unit": {
+          "$eval": "config.distance_unit"
+        }
+      },
+      "patches": [
+        {
+          "op": "replace",
+          "path": "/data_sources/book/artifact",
+          "value": {
+            "$eval": "res.book.id"
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/timezone",
+          "value": {
+            "$eval": "config.timezone"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/0/blocks/3/source",
+          "value": {
+            "$asset": "documents/attention.html",
+            "as": "text"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/pages/1/blocks/3/source",
+          "value": {
+            "$asset": "documents/attention.html",
+            "as": "text"
+          }
+        }
+      ],
+      "execution_agent": {
+        "$eval": "config.agent_id"
+      }
+    },
+    {
+      "key": "schedule.check",
+      "kind": "schedule",
+      "when": {
+        "$eval": "config.check is not none"
+      },
+      "match": [
+        "workflow_id",
+        "agent_id",
+        "vars.book"
+      ],
+      "name": "Car service check",
+      "workflow_id": {
+        "$eval": "res.workflow.check.id"
+      },
+      "agent_id": {
+        "$eval": "config.check.agent_id | default(config.agent_id)"
+      },
+      "cron_expr": {
+        "$eval": "config.check.cron"
+      },
+      "timezone": {
+        "$eval": "config.timezone"
+      },
+      "vars": {
+        "book": {
+          "$eval": "res.book.id"
+        }
+      },
+      "extra_vars": {
+        "$eval": "config.check.extra_vars | default({})"
+      },
+      "task_title": "Car service check",
+      "task_description": {
+        "$text": "Run {{ res.workflow.check.id }} for the car service book {{ res.book.id }}."
+      },
+      "trigger_lineages": [],
+      "precheck": false,
+      "allow_silent_completion": true,
+      "enabled": {
+        "$eval": "config.check.enabled"
+      }
+    }
+  ],
+  "default_language": "en"
+}

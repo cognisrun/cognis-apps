@@ -1,0 +1,186 @@
+<div id=app></div><script>var M = {};
+function bbox(d) {
+var n = d.match(/-?\d+(\.\d+)?/g).map(Number), x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i;
+for (i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); }
+return {x: x0, y: y0, w: x1 - x0, h: y1 - y0};
+}
+var svgSeq = 0;
+function pic(id, opts) {
+opts = opts || {};
+var m = M[id] || M.v60, n = ++svgSeq, h = '', b, pre = 'k' + n;
+h += '<svg class="pic' + (m.mode === 'moka' ? ' mk' : '') + '" viewBox="0 0 160 160" role="img" aria-label="' + (opts.label || '') + '"' + (opts.label ? '' : ' aria-hidden="true"') + '>';
+h += '<defs>';
+['bed', 'up', 'low'].forEach(function (k) { if (m[k]) h += '<clipPath id="' + pre + k + '"><path d="' + m[k] + '"/></clipPath>'; });
+h += '</defs><ellipse class="shadow" cx="80" cy="152" rx="46" ry="4"/>';
+h += m.art;
+['up', 'bed', 'low'].forEach(function (k) {
+if (!m[k]) return;
+b = bbox(m[k]);
+var still = opts.live ? '' : ' style="transform:scaleY(' + (k === 'low' ? 0.55 : k === 'up' ? 0.62 : 1) + ')"';
+h += '<g clip-path="url(#' + pre + k + ')"><rect class="' + (k === 'bed' ? 'slurry' : 'liquid ' + k) + '" x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '"' + still + '/></g>';
+});
+if (m.top) h += m.top;
+if (opts.live) {
+if (m.bed) { b = bbox(m.bed); h += '<g clip-path="url(#' + pre + 'bed)" class="bubbles">'; for (var i = 0; i < 6; i++) h += '<circle cx="' + (b.x + b.w * (0.18 + 0.13 * i)) + '" cy="' + (b.y + b.h * (0.3 + 0.1 * ((i * 3) % 5))) + '" r="' + (1.8 + (i % 3)) + '" style="animation-delay:' + (i * 0.35) + 's"/>'; h += '</g>'; }
+if (m.spout) h += '<path class="spout" d="' + m.spout + '"/>';
+if (m.stream) h += '<line class="stream" x1="' + m.stream[0] + '" y1="' + (m.stream[1] + 4) + '" x2="' + m.stream[0] + '" y2="' + m.stream[2] + '"/>';
+(m.drips || []).forEach(function (x, i) { h += '<line class="drip" x1="' + x + '" y1="' + m.dripY[0] + '" x2="' + x + '" y2="' + m.dripY[1] + '" style="animation-delay:' + (i * 0.28) + 's"/>'; });
+if (m.steam) h += '<g class="steam" transform="translate(' + m.steam[0] + ' ' + m.steam[1] + ')"><path d="M0 0Q-5 -8 0 -15T0 -30"/><path d="M9 4Q4 -4 9 -11T9 -26" style="animation-delay:.6s"/></g>';
+}
+return h + '</svg>';
+}
+function boot(render) {
+var ready = false;
+function go() {
+var d = cognis.data || {};
+if (!ready) {
+if (!d.css || !d.css.length || !d.art || !d.art.length) return;
+var st = document.createElement('style');
+st.textContent = d.css[0].v;
+document.head.appendChild(st);
+M = JSON.parse(d.art[0].v);
+ready = true;
+}
+render();
+}
+cognis.on('data', go);
+cognis.on('params', go);
+go();
+}
+/* Dose helpers shared by the picker and the recipe shelf. The rules live in the ledger views
+(dose_default, dose_presets, dose_limits); this only reads them. */
+var DS = {
+rows: function (k) { return (cognis.data && cognis.data[k]) || []; },
+def: function (method, recipe) {
+var rows = DS.rows('ddefault');
+function pick(rc) { return rows.filter(function (x) { return x.method === method && (x.recipe || '') === rc; })[0]; }
+var r = pick(recipe || '') || pick('');
+return r ? {dose: Number(r.dose), source: r.source} : null;
+},
+limits: function (method) {
+var r = DS.rows('dlimits').filter(function (x) { return x.method === method; })[0];
+return r ? {min: Number(r.min_g), max: Number(r.max_g)} : {min: 5, max: 500};
+}
+};
+(function () {
+'use strict';
+var T = {
+method: "${t:st_method}", recipe: "${t:st_recipe}", dose: "${t:st_dose}", none: "${t:st_none}",
+last: "${t:st_dose_last}", rec: "${t:st_dose_recipe}", typ: "${t:st_dose_typical}", cus: "${t:st_dose_custom}",
+set: "${t:st_dose_set}", range: "${t:st_dose_range}", input: "${t:st_dose_input}", cups: "${t:st_cups}",
+next: "${t:st_next}"
+};
+var ART = {'v60': 'v60', 'chemex': 'chemex', 'aeropress': 'aeropress', 'french-press': 'french', 'kalita': 'kalita', 'clever': 'clever', 'moka': 'moka', 'espresso': 'espresso', 'cold-brew': 'cold'};
+var SRC = {last: T.last, recipe: T.rec, typical: T.typ};
+var root = document.getElementById('app'), els = null, cOpen = false, cVal = '', cMsg = '', seeded = false;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+function num(x, d) { var n = Number(x); return isFinite(n) ? n : d; }
+function fmtG(x) { return String(Math.round(x)); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function fmtT(s) { s = Math.max(0, Math.floor(s)); var m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + ':' + pad(m % 60) + ':' + pad(s % 60) : m + ':' + pad(s % 60); }
+function meta(k) { var r = (cognis.data.meta || []).filter(function (x) { return x.key === k; })[0]; return r && r.value; }
+function temp(c) { var f = meta('temperature_unit') === 'F'; return Math.round(f ? c * 9 / 5 + 32 : c) + ' °' + (f ? 'F' : 'C'); }
+function current() {
+var P = cognis.params || {}, ms = cognis.data.methods || [], m = ms.filter(function (x) { return x.id === P.method; })[0] || ms[0];
+if (!m) return {};
+var rs = (cognis.data.recipes || []).filter(function (r) { return r.method === m.id; });
+return {m: m, rs: rs, r: rs.filter(function (x) { return x.id === P.recipe; })[0] || rs[0]};
+}
+function setPick(method, recipe, screen) {
+var df = DS.def(method, recipe), p = {method: method, recipe: recipe};
+if (df) p.dose = String(df.dose);
+p.screen=screen;
+if(recipe!==cognis.params.recipe) p.clock='';
+else delete p.dose;
+cognis.setParams(p);
+}
+function doseChips(c) {
+var P = cognis.params || {}, df = DS.def(c.m.id, c.r && c.r.id), d = num(P.dose, 0);
+if (!(d > 0)) d = df ? df.dose : (c.r ? Number(c.r.dose) : 20);
+var list = DS.rows('dpresets').filter(function (x) { return x.method === c.m.id; }).map(function (x) { return {v: Number(x.dose), cups: x.cups}; });
+var preset = list.map(function (x) { return x.v; });
+[df && df.dose, d].forEach(function (v) { if (v && !list.some(function (x) { return x.v === v; })) list.push({v: v, cups: null}); });
+list.sort(function (a, b) { return a.v - b.v; });
+var h = '';
+list.forEach(function (x) {
+var cap = df && x.v === df.dose ? SRC[df.source] : (x.v === d && preset.indexOf(x.v) < 0 ? T.cus : '');
+h += '<button class="chip' + (cap ? ' def' : '') + '" role="radio" aria-checked="' + (x.v === d) + '" aria-pressed="' + (x.v === d) + '" data-d="' + x.v + '">' +
+(x.cups ? '<small class="cup">' + esc(T.cups.replace('{n}', x.cups)) + '</small>' : '') + fmtG(x.v) + ' g' + (cap ? '<small>' + esc(cap) + '</small>' : '') + '</button>';
+});
+h += '<button class="chip cus" aria-expanded="' + cOpen + '" data-act="custom">' + esc(T.cus) + '</button>';
+if (cOpen) {
+var lim = DS.limits(c.m.id);
+h += '<div class="cform"><input id="cin" class="field" type="number" inputmode="decimal" step="0.5" min="' + lim.min + '" max="' + lim.max + '" value="' + esc(cVal) + '" aria-label="' + esc(T.input) + '">' +
+'<button class="btn go" data-act="setcustom">' + esc(T.set) + '</button></div>' + (cMsg ? '<p class="hint" role="alert">' + esc(cMsg.replace('{min}', fmtG(lim.min)).replace('{max}', fmtG(lim.max))) + '</p>' : '');
+}
+return h;
+}
+function render() {
+if (!els) {
+root.innerHTML = '<section class="sec"><h3><span class="n">1</span>' + T.method + '</h3><div class="methods" id="mp" role="radiogroup" aria-label="' + esc(T.method) + '"></div></section>' +
+'<section class="sec"><h3><span class="n">2</span>' + T.recipe + '</h3><div class="recipes" id="rp" role="radiogroup" aria-label="' + esc(T.recipe) + '"></div></section>' +
+'<section class="sec"><h3><span class="n">3</span>' + T.dose + '</h3><div class="doses" id="dp" role="radiogroup" aria-label="' + esc(T.dose) + '"></div></section>' +
+'<div class="next" id="np"><button class="btn go" data-act="next">' + esc(T.next) + '</button></div>';
+els = {mp: root.querySelector('#mp'), rp: root.querySelector('#rp'), dp: root.querySelector('#dp'), np: root.querySelector('#np')};
+}
+var c = current(), h = '';
+(cognis.data.methods || []).forEach(function (m) {
+var on = c.m && m.id === c.m.id;
+h += '<button class="mcard" role="radio" aria-checked="' + on + '" aria-pressed="' + on + '" data-m="' + esc(m.id) + '">' + pic(ART[m.id] || 'v60') + '<span>' + esc(m.name) + '</span></button>';
+});
+els.mp.innerHTML = h;
+const first=cognis.params.screen!=='recipe';
+els.mp.closest('section').hidden=!first;
+els.rp.closest('section').hidden=first;
+els.dp.closest('section').hidden=first;
+els.np.hidden=first;
+if(first)return;
+h = '';
+(c.rs || []).forEach(function (r) {
+var on = c.r && r.id === c.r.id;
+h += '<button class="rcard" role="radio" aria-checked="' + on + '" aria-pressed="' + on + '" data-r="' + esc(r.id) + '">' + pic(ART[r.method] || 'v60') +
+'<span class="tx"><b>' + esc(r.name) + '</b><small>' + esc(r.credit) + '</small><span class="facts"><span>1:' + fmtG(r.water / r.dose) + '</span><span>' + fmtT(r.total_s) + '</span><span>' + temp(num(r.temp_c, 93)) + '</span></span></span><span class="tick" aria-hidden="true">✓</span></button>';
+});
+els.rp.innerHTML = h || '<div class="empty" style="grid-column:1/-1">' + esc(T.none) + '</div>';
+if (!c.m) return;
+var focus = cOpen && document.activeElement && document.activeElement.id === 'cin';
+els.dp.innerHTML = doseChips(c);
+if (focus) { var i = els.dp.querySelector('#cin'); if (i) i.focus(); }
+if (!seeded && !(num((cognis.params || {}).dose, 0) > 0) && DS.def(c.m.id, c.r && c.r.id)) { seeded = true; setPick(c.m.id, c.r ? c.r.id : ''); }
+}
+function submitCustom() {
+var i = els.dp.querySelector('#cin'), v = Number(i.value), lim = DS.limits(current().m.id);
+if (i.value === '' || !isFinite(v) || v < lim.min || v > lim.max || Math.abs(v * 2 - Math.round(v * 2)) > 1e-9) { cMsg = T.range; render(); return; }
+cOpen = false; cMsg = ''; cVal = '';
+cognis.setParam('dose', String(v)).catch(function () {});
+render();
+}
+root.addEventListener('input', function (e) { if (e.target.id === 'cin') cVal = e.target.value; });
+root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'cin') { e.preventDefault(); submitCustom(); } });
+root.addEventListener('click', function (e) {
+var b = e.target.closest('button');
+if (!b || !root.contains(b)) return;
+if (b.dataset.m) {
+var rs = (cognis.data.recipes || []).filter(function (r) { return r.method === b.dataset.m; });
+cOpen = false; cMsg = '';
+setPick(b.dataset.m, (rs.find(r=>r.id===cognis.params.recipe)||rs[0]||{}).id||'', 'recipe');
+} else if (b.dataset.r) {
+cOpen = false; cMsg = '';
+setPick(current().m.id, b.dataset.r, 'recipe');
+} else if (b.dataset.d) {
+cOpen = false; cMsg = '';
+cognis.setParam('dose', String(b.dataset.d)).catch(function () {});
+} else if (b.dataset.act === 'next') {
+cOpen = false; cMsg = '';
+setPick(current().m.id, current().r.id, 'timer');
+} else if (b.dataset.act === 'custom') {
+cOpen = !cOpen; cMsg = ''; cVal = '';
+render();
+var i = els.dp.querySelector('#cin');
+if (i) i.focus();
+} else if (b.dataset.act === 'setcustom') {
+submitCustom();
+}
+});
+boot(render);
+})();</script>

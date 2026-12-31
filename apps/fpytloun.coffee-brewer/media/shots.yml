@@ -1,0 +1,27 @@
+accent: "#4a2e1f"
+shots:
+  - id: methods
+    page: brew
+    anchor: /pages/0/blocks/1
+    theme: light
+    headline: Pick your brewer
+    subline: Nine methods, each with its own picture
+  - id: timer
+    page: brew
+    anchor: /pages/0/blocks/2
+    params: '{"screen":"timer","method":"v60","recipe":"hoffmann-v60","clock":"hoffmann-v60|78|0"}'
+    theme: light
+    headline: Follow each pour
+    subline: Two rings track the step and the whole brew
+  - id: flavours
+    page: flavours
+    anchor: /pages/3/blocks/0
+    theme: dark
+    headline: Explore the flavour wheel
+    subline: Every family keeps its own colour
+  - id: log
+    page: log
+    anchor: /pages/2/blocks/1
+    theme: light
+    headline: Keep a tasting log
+    subline: Rate brews with a tap

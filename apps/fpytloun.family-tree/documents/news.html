@@ -1,0 +1,178 @@
+<div id=app></div><style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--cognis-text);font:14px/1.4 var(--cognis-font-sans),system-ui,sans-serif}
+:root{--bd:color-mix(in srgb,var(--cognis-text) 16%,transparent);--soft:color-mix(in srgb,var(--cognis-text) 66%,transparent);--g:#2f6b4a;--m:#a34d6e;--f:#2f5f8f;--hl:#b9761c}
+html[data-theme=dark]{--g:#7cc79a;--m:#e48bb0;--f:#86b6e8;--hl:#e8b24a}
+.who{margin:0 0 8px;color:var(--soft);font-size:12.5px}.who b{color:var(--cognis-text);font-weight:600}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px 12px;border:1.5px solid var(--bd);border-radius:14px}
+.ic{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font-size:18px;background:color-mix(in srgb,var(--hl) 18%,transparent)}
+.hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.hd b{font-weight:650;overflow-wrap:anywhere}.hd time{margin-left:auto;color:var(--soft);font-size:12px;white-space:nowrap}
+.what{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.rel{display:inline-block;margin:2px 0 0;padding:1px 9px;border-radius:10px;background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g);font-weight:600;font-size:12.5px}
+.path{display:flex;align-items:flex-start;gap:0;margin:8px 0 2px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.n{display:grid;justify-items:center;gap:2px;min-width:46px;max-width:68px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.n:disabled{cursor:default}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--soft);font-size:11.5px;font-weight:700;background:var(--cognis-surface,transparent)}
+.n.M .av{border-color:var(--f)}.n.F .av{border-color:var(--m)}
+.n.end .av{width:36px;height:36px;border:3px solid var(--hl);background:color-mix(in srgb,var(--hl) 22%,transparent)}
+.n.me .av{background:color-mix(in srgb,var(--g) 22%,transparent)}
+.n small{display:block;max-width:100%;font-size:11px;line-height:1.2;text-align:center;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n.end small{color:var(--cognis-text);font-weight:600}
+.n em{font-style:normal;font-size:10.5px;color:var(--soft)}
+.ln{flex:0 0 10px;height:2px;margin-top:15px;background:var(--bd);position:relative}
+.ln.u:after,.ln.d:after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left-color:var(--soft)}
+.gap{align-self:center;color:var(--soft);font-size:12px;padding:0 4px;margin-top:-14px}
+.act{display:flex;gap:6px;margin-top:6px}
+.act button{min-height:32px;padding:4px 12px;border:1.5px solid var(--bd);border-radius:16px;background:none;color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.act button:hover,.n:not(:disabled):hover .av{background:color-mix(in srgb,var(--cognis-text) 8%,transparent)}
+.empty{padding:22px 16px;border:1.5px dashed var(--bd);border-radius:14px;text-align:center;color:var(--soft)}.empty b{display:block;color:var(--cognis-text);font-size:15px}
+.sk{height:96px;border-radius:14px;background:color-mix(in srgb,var(--cognis-text) 6%,transparent)}
+</style><script>
+(function () {
+  var root = document.getElementById('app');
+  var LOCALE = "${t:locale}", cs = "${t:language}" === 'cs';
+  var T = {none: "${t:news_empty}", noneB: "${t:news_empty_body}", who: "${t:news_relative_to}", open: "${t:news_open}",
+    unk: "${t:person_unknown}", bulk: "${t:news_bulk}", other: "${t:news_other}", today: "${t:news_today}", yesterday: "${t:news_yesterday}"};
+  // Kinds of change: icon and count forms [one, few, other].
+  var K = cs ? {document: ['📄', 'nový dokument', 'nové dokumenty', 'nových dokumentů'], photo: ['📷', 'fotka', 'fotky', 'fotek'],
+      note: ['📝', 'poznámka', 'poznámky', 'poznámek'], event: ['📅', 'událost', 'události', 'událostí'], source: ['🔗', 'pramen', 'prameny', 'pramenů'],
+      family: ['💍', 'rodina', 'rodiny', 'rodin'], details: ['👤', 'úprava údajů', 'úpravy údajů', 'úprav údajů'], place: ['📍', 'místo', 'místa', 'míst'],
+      story: ['📖', 'příběh', 'příběhy', 'příběhů'], research: ['🔎', 'záznam z bádání', 'záznamy z bádání', 'záznamů z bádání']}
+    : {document: ['📄', 'new document', 'new documents', 'new documents'], photo: ['📷', 'photo', 'photos', 'photos'],
+      note: ['📝', 'note', 'notes', 'notes'], event: ['📅', 'event', 'events', 'events'], source: ['🔗', 'source', 'sources', 'sources'],
+      family: ['💍', 'family', 'families', 'families'], details: ['👤', 'details edited', 'details edited', 'details edited'], place: ['📍', 'place', 'places', 'places'],
+      story: ['📖', 'story', 'stories', 'stories'], research: ['🔎', 'research entry', 'research entries', 'research entries']};
+  var ORDER = ['story', 'research', 'document', 'photo', 'note', 'event', 'source', 'family', 'details', 'place'];
+  var plural = new Intl.PluralRules(LOCALE);
+  function count(kind, n) { var f = K[kind], p = plural.select(n); return (n === 1 && !cs ? '' : n + ' ') + (p === 'one' ? f[1] : p === 'few' ? f[2] : f[3]); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function ini(s) { var w = String(s || '').normalize('NFC').match(/\p{L}+/gu); return w ? (Array.from(w[0])[0] + (w.length > 1 ? Array.from(w[w.length - 1])[0] : '')).toLocaleUpperCase(LOCALE) : '?'; }
+  function given(p) { return p ? String(p.given || p.name || '').split(' ')[0] || T.unk : T.unk; }
+
+  // Kinship words, by gender M/F/other: [male, female, neutral].
+  var W = cs ? {up: [['otec', 'matka', 'rodič'], ['dědeček', 'babička', 'prarodič'], ['pradědeček', 'prababička', 'praprarodič']],
+      down: [['syn', 'dcera', 'dítě'], ['vnuk', 'vnučka', 'vnouče'], ['pravnuk', 'pravnučka', 'pravnouče']],
+      sib: ['bratr', 'sestra', 'sourozenec'], nib: ['synovec', 'neteř', 'dítě sourozence'], aunt: ['strýc', 'teta', 'sourozenec rodiče'],
+      cousin: ['bratranec', 'sestřenice', 'bratranec/sestřenice'], gaunt: ['prastrýc', 'prateta', 'sourozenec prarodiče'],
+      pre: 'pra', anc: 'předek, {n}. generace', desc: 'potomek, {n}. generace', blood: 'pokrevní příbuzný', law: 'příbuzný přes sňatek',
+      partner: ['manžel', 'manželka', 'partner'], self: 'sám/sama', via: {M: 'po otci', F: 'po matce'}, through: ['přes dědečka', 'přes babičku']}
+    : {up: [['father', 'mother', 'parent'], ['grandfather', 'grandmother', 'grandparent'], ['great-grandfather', 'great-grandmother', 'great-grandparent']],
+      down: [['son', 'daughter', 'child'], ['grandson', 'granddaughter', 'grandchild'], ['great-grandson', 'great-granddaughter', 'great-grandchild']],
+      sib: ['brother', 'sister', 'sibling'], nib: ['nephew', 'niece', 'nibling'], aunt: ['uncle', 'aunt', 'parent’s sibling'],
+      cousin: ['cousin', 'cousin', 'cousin'], gaunt: ['great-uncle', 'great-aunt', 'grandparent’s sibling'],
+      pre: 'great-', anc: 'ancestor, {n} generations up', desc: 'descendant, {n} generations down', blood: 'blood relative', law: 'related by marriage',
+      partner: ['husband', 'wife', 'partner'], self: 'this person', via: {M: 'father’s side', F: 'mother’s side'}, through: ['through grandfather', 'through grandmother']};
+  function g(p) { return p && p.gender === 'M' ? 0 : p && p.gender === 'F' ? 1 : 2; }
+  function lineal(list, n, p, far) {
+    if (n <= 3) return list[n - 1][g(p)];
+    if (n <= 5) return W.pre.repeat(n - 3) + list[2][g(p)];
+    return far.replace('{n}', n);
+  }
+  // A path is a list of [id, step] with step 'u' (to a parent), 'd' (to a child) or 'p' (to a partner).
+  function kinship(path, P) {
+    var end = P[path[path.length - 1][0]], steps = path.slice(1).map(function (s) { return s[1]; }).join('');
+    if (!steps) return W.self;
+    var m = /^(u*)(d*)$/.exec(steps), word, side = '';
+    if (steps === 'p') return W.partner[g(end)];
+    if (!m) return /p/.test(steps) ? W.law : W.blood;
+    var up = m[1].length, down = m[2].length;
+    if (!down) word = lineal(W.up, up, end, W.anc);
+    else if (!up) word = lineal(W.down, down, end, W.desc);
+    else if (up === 1 && down === 1) word = W.sib[g(end)];
+    else if (up === 1 && down === 2) word = W.nib[g(end)];
+    else if (up === 2 && down === 1) word = W.aunt[g(end)];
+    else if (up === 2 && down === 2) word = W.cousin[g(end)];
+    else if (up === 3 && down === 1) word = W.gaunt[g(end)];
+    else word = W.blood;
+    if (up >= 2) {
+      var parent = P[path[1][0]], grand = P[path[2][0]];
+      if (parent && W.via[parent.gender]) side = W.via[parent.gender];
+      if (up >= 3 && grand && (grand.gender === 'M' || grand.gender === 'F')) side += (side ? ', ' : '') + W.through[g(grand)];
+    }
+    return word + (side ? ' · ' + side : '');
+  }
+  // Shortest path from home over parent links; partners only when there is no blood path.
+  function find(home, target, links) {
+    function bfs(withPartners) {
+      var prev = {}, queue = [home]; prev[home] = null;
+      for (var i = 0; i < queue.length; i++) {
+        var id = queue[i];
+        if (id === target) break;
+        (links[id] || []).forEach(function (l) {
+          if ((l[1] !== 'p' || withPartners) && !(l[0] in prev)) { prev[l[0]] = [id, l[1]]; queue.push(l[0]); }
+        });
+      }
+      if (!(target in prev)) return null;
+      var path = [], at = target;
+      while (at !== home) { path.unshift([at, prev[at][1]]); at = prev[at][0]; }
+      path.unshift([home, '']);
+      return path;
+    }
+    return bfs(false) || bfs(true);
+  }
+  function when(at) {
+    var d = new Date(at * 1000), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+    if (days <= 0) return T.today;
+    if (days === 1) return T.yesterday;
+    if (days < 7 && typeof Intl.RelativeTimeFormat === 'function') return new Intl.RelativeTimeFormat(LOCALE, {numeric: 'auto'}).format(-days, 'day');
+    return d.toLocaleDateString(LOCALE, {day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'});
+  }
+  function strip(path, P, homeId) {
+    // Long paths keep both ends and the first two steps (whose side it is); the middle is a count.
+    var nodes = path.length > 6 ? path.slice(0, 3).concat([null], path.slice(-2)) : path, h = '';
+    nodes.forEach(function (s, i) {
+      if (i) h += '<span class="ln ' + (s && s[1] === 'd' ? 'd' : s && s[1] === 'u' ? 'u' : '') + '"></span>';
+      if (!s) { h += '<span class="gap">+' + (path.length - 5) + '</span>'; return; }
+      var p = P[s[0]] || {}, last = i === nodes.length - 1, cls = 'n ' + (p.gender || '') + (last ? ' end' : '') + (s[0] === homeId ? ' me' : '');
+      var life = p.birth_year || p.death_year ? (p.birth_year || '?') + '–' + (p.death_year || '') : '';
+      h += '<button class="' + cls + '" data-id="' + esc(s[0]) + '" title="' + esc(p.name || T.unk) + '"><span class="av" aria-hidden="true">' + esc(ini(p.name)) +
+        '</span><small>' + esc(given(p)) + '</small>' + (last && life ? '<em>' + esc(life) + '</em>' : '') + '</button>';
+    });
+    return '<div class="path" aria-hidden="true">' + h + '</div>';
+  }
+  function render() {
+    var d = cognis.data || {};
+    if (!d.changes) { root.innerHTML = '<ol aria-busy="true"><li class="sk"></li><li class="sk"></li></ol>'; return; }
+    var P = {}, links = {};
+    (d.people || []).forEach(function (p) { P[p.id] = p; });
+    function link(a, b, s) { (links[a] = links[a] || []).push([b, s]); }
+    (d.parents || []).forEach(function (r) { link(r.child, r.parent, 'u'); link(r.parent, r.child, 'd'); });
+    (d.partners || []).forEach(function (r) { link(r.a, r.b, 'p'); link(r.b, r.a, 'p'); });
+    var homeId = d.home && d.home[0] && d.home[0].id, home = P[homeId];
+    var rows = d.changes;
+    if (!rows.length) { root.innerHTML = '<div class="empty"><b>' + esc(T.none) + '</b>' + esc(T.noneB) + '</div>'; return; }
+    var h = home ? '<p class="who">' + esc(T.who) + ' <b>' + esc(home.name) + '</b></p>' : '';
+    h += '<ol>';
+    rows.forEach(function (r) {
+      var parts = ORDER.filter(function (k) { return Number(r[k]) > 0 && !(k === 'details' && ORDER.some(function (o) { return o !== 'details' && Number(r[o]) > 0; })); });
+      var icon = r.type === 'bulk' ? '🗂️' : parts.length ? K[parts[0]][0] : '•';
+      var what = parts.map(function (k) { return count(k, Number(r[k])); }).join(', ');
+      var titles = (r.titles || []).filter(Boolean).map(function (t) { return '„' + String(t).slice(0, 60) + (String(t).length > 60 ? '…' : '') + '“'; }).join(', ');
+      var p = P[r.person], body;
+      if (r.type === 'bulk') body = '<div class="hd"><b>' + esc(T.bulk.replace('{n}', r.people)) + '</b><time>' + esc(when(r.changed)) + '</time></div><div class="what">' + esc(what) + '</div>';
+      else if (!p) body = '<div class="hd"><b>' + esc(T.other) + '</b><time>' + esc(when(r.changed)) + '</time></div><div class="what">' + esc(what) + (titles ? ' · ' + esc(titles) : '') + '</div>';
+      else {
+        var path = homeId ? find(homeId, r.person, links) : null;
+        body = '<div class="hd"><b>' + esc(p.name || T.unk) + '</b><time>' + esc(when(r.changed)) + '</time></div>' +
+          (path ? '<span class="rel">' + esc(kinship(path, P)) + '</span>' : '') +
+          '<div class="what">' + esc(what) + (titles ? ' · ' + esc(titles) : '') + '</div>' +
+          (path && path.length > 1 ? strip(path, P, homeId) : '') +
+          '<div class="act"><button data-open="' + esc(r.person) + '">' + esc(T.open) + '</button></div>';
+      }
+      h += '<li><span class="ic" aria-hidden="true">' + icon + '</span><div>' + body + '</div></li>';
+    });
+    h += '</ol>';
+    root.innerHTML = h;
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var open = b.dataset.open || (b.classList.contains('n') && b.dataset.id);
+    if (open) cognis.setParam('person', open).catch(function () {});
+  });
+  cognis.on('data', render);
+  render();
+})();
+</script>

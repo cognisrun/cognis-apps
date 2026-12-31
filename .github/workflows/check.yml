@@ -1,0 +1,39 @@
+name: check
+
+# Packs and validates every app a pull request changes, with the public Cognis pinned in
+# requirements.txt. Uses no secrets, so pull requests from forks work the same way.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Cognis
+        run: pip install --quiet -r requirements.txt
+      - name: Check the changed apps
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          changed=$(git diff --name-only "$BASE" HEAD -- apps/ | cut -d/ -f2 | sort -u)
+          status=0
+          for id in $changed; do
+            if [ -d "apps/$id" ]; then
+              python scripts/check_app.py "apps/$id" || status=1
+            else
+              echo "$id: removed (a maintainer delists it in the store)"
+            fi
+          done
+          [ -n "$changed" ] || echo "No app changed."
+          exit $status

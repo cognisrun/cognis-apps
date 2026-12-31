@@ -1,0 +1,45 @@
+{
+  "workflow_id": "family-tree-backup",
+  "name": "Family tree backup",
+  "description": "Writes the family tree as a GEDCOM file to a backup document that only this backup owns. Deterministic, no LLM; an unchanged tree writes no revision. vars: ledger (lineage ID), backup (art_ ID of the backup document). The package fills the program code.",
+  "tags": ["family-tree", "deterministic"],
+  "interaction": {"mode": "none"},
+  "steps": [
+    {
+      "name": "backup",
+      "type": "program",
+      "program": {
+        "language": "python",
+        "description": "Write the family tree's GEDCOM file to the backup document when it changed.",
+        "code": "",
+        "inputs": {"ledger": "{{ vars.ledger }}", "target": "{{ vars.backup }}"},
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "ledger": {"type": "string", "pattern": "^art_[0-9a-f]{32}$"},
+            "target": {"type": "string", "pattern": "^art_[0-9a-f]{32}$"}
+          },
+          "required": ["ledger", "target"]
+        },
+        "output_schema": {
+          "type": "object",
+          "properties": {"changed": {"type": "boolean"}, "artifact_id": {"type": "string"}},
+          "required": ["changed", "artifact_id"]
+        },
+        "tools": ["builtin:data_sql", "builtin:artifact_get_content", "builtin:artifact_write"],
+        "allow_side_effects": true,
+        "limits": {"wall_seconds": 300, "max_calls": 150, "concurrency": 1}
+      }
+    },
+    {
+      "name": "done",
+      "type": "complete",
+      "complete": {
+        "status": "completed",
+        "summary": "Family tree backed up.",
+        "outputs": {},
+        "notification": {"mode": "silent", "reason": "backup only"}
+      }
+    }
+  ]
+}

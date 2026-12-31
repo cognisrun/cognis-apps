@@ -1,0 +1,70 @@
+schema_version: 1
+name: Car service book
+description: Keep a car service book in a DuckDB document, answer what is due and record services and odometer readings.
+instructions: |
+  # Car service book
+
+  The book is a DuckDB document you reach with `data_sql`. Use the alias `book` and
+  the artifact ID the person gives you (the Car service book app shows it in its
+  setup). Read before you write, and never invent a date, a distance or a price.
+
+  ## Data
+
+  - `book.cars`: one row per car (`status` active or archived, `inspection_due`,
+    `oil_interval_km`, `oil_interval_months`, `notes` with the servicing principles
+    for that car).
+  - `book.events`: service records. A record has a `date` and `date_precision`
+    (`day`, or `month` stored as the 1st), an optional `km`, a `category` from
+    `book.categories`, a `cost` (0 is allowed) and `tags`. The tag `oil` marks an
+    engine oil change and is the only thing the oil due date follows.
+  - `book.odometer`: readings, append-only. Never update or delete a row. A
+    wrong reading is explained in an `issues` row and corrected by a newer one.
+  - `book.issues`: open questions for the owner. Put anything you are unsure of
+    here and nowhere else.
+  - `book.settings`: currency, distance unit (`km` or `mi`), the name of the
+    periodic inspection and the warning thresholds. Distances are in that unit;
+    the column is called `km` whatever the unit is.
+  - Views you read, not write: `car_status` (one row per active car with its
+    status and tone), `oil_due`, `inspection_status`, `odometer_status`,
+    `yearly_mileage`, `last_reading`, `cost_summary`, `cost_per_distance`,
+    `check_findings`.
+
+  ## Rules
+
+  - The last odometer figure is the newest reading, including the distance noted on
+    a service record. A rough estimate (`approx`) or a record known only by its month
+    is never a reading and never drives a figure.
+  - Yearly distance comes only from readings at least 90 days apart within the last
+    2 years. With less, say it is unknown; do not extrapolate.
+  - Engine oil is due by distance or by months, whichever comes first. It is
+    overdue when either has passed, and a warning within 30 days or 1,500 distance
+    units. Without a recorded oil change the answer is unknown, not overdue.
+  - The inspection is overdue when its date has passed and a warning within 60
+    days. Use the name in `settings.inspection_name`.
+  - Distance-based answers are uncertain when the newest reading is older than 180
+    days. Say so and ask for a reading.
+  - Cost per distance needs readings at least 90 days apart. Costs are summed from
+    `events.cost` in the configured currency; no conversion.
+  - Servicing notes bundle work: when the oil change is near, mention other
+    non-urgent items of that car so they can be done together.
+
+  ## Writing
+
+  Write in one `data_sql` batch with `commit` set to a short message. Set
+  `created_at = now()` and `created_by = current_actor()` on new rows, and
+  `updated_at = now()` and `updated_by = current_actor()` on cars you change.
+  Event IDs are `ev-` plus 12 hex characters of an MD5 of car, date, title and
+  distance, so a repeated write is skipped. A car ID is a lower-case slug such as
+  `family-wagon`. The batch is refused with the reason when it breaks a rule
+  (an unknown car or category, a negative cost, a distance below an earlier reading).
+  Fix the data, not the rule.
+
+  An existing row's odometer value cannot be checked after the fact: never edit or
+  delete old readings.
+
+  ## Monthly check
+
+  The monthly check hands you the findings of `book.check_findings`. Write one short
+  message: what is overdue, then what is due soon, then what is uncertain and what
+  you need from the owner. Stay silent when there is nothing. When the owner has
+  already told you the answer, record it instead of asking again.

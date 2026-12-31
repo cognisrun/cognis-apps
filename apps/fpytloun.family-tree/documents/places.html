@@ -1,0 +1,84 @@
+<div id=app></div><style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--cognis-text);font:14px/1.4 var(--cognis-font-sans),system-ui,sans-serif}
+:root{--bd:color-mix(in srgb,var(--cognis-text) 18%,transparent);--soft:color-mix(in srgb,var(--cognis-text) 68%,transparent);--g:#2f6b4a;--g2:#b9761c}
+html[data-theme=dark]{--g:#7cc79a;--g2:#e8b24a}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.c{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px;border:1.5px solid var(--bd);border-radius:16px;background:color-mix(in srgb,var(--cognis-text) 4%,transparent)}
+.pin{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--cognis-text);background:color-mix(in srgb,var(--g) 18%,transparent)}
+.c.sel{border-color:var(--g);box-shadow:0 0 0 1px var(--g)}
+.c.off .pin{background:color-mix(in srgb,var(--g2) 22%,transparent)}
+.pin svg{width:20px;height:20px;fill:none;stroke:var(--cognis-text);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.c b{display:block;font-weight:600;overflow-wrap:anywhere}.c small{display:block;color:var(--soft);font-size:13px}
+.st{display:inline-block;margin-top:3px;padding:1px 10px;border-radius:10px;font-size:12.5px;font-weight:600;background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--g)}
+.c.off .st{background:color-mix(in srgb,var(--g2) 16%,transparent);color:var(--g2)}
+.bt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--bd);border-radius:22px;background:transparent;font-weight:600;cursor:pointer}
+button.pr{border-color:var(--g);background:var(--g);color:var(--cognis-surface)}
+.fm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.fm label{display:grid;gap:2px;flex:1 1 120px;font-size:12.5px;color:var(--soft)}
+input{min-height:44px;width:100%;padding:0 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--cognis-surface)}
+.msg{grid-column:1/-1;margin:0;color:var(--g2);font-size:13px}
+.empty{padding:26px 16px;border:1.5px dashed var(--bd);border-radius:16px;text-align:center;color:var(--soft)}.empty b{display:block;color:var(--cognis-text);font-size:16px}
+</style><script>
+(function () {
+  var root = document.getElementById('app'), open = null, msg = '', focusId = '', shown = '';
+  var T = {none: "${t:empty_places}", noneB: "${t:empty_places_body}", ev: "${t:pl_events}", ev1: "${t:pl_event_one}", pe: "${t:pl_people}", pe1: "${t:pl_person_one}", on: "${t:pl_on_map}", off: "${t:pl_off_map}", ren: "${t:btn_rename}", put: "${t:btn_on_map}", show: "${t:pl_show_map}",
+    name: "${t:in_place_name}", lat: "${t:in_lat}", lon: "${t:in_lon}", save: "${t:pl_save}", cancel: "${t:pl_cancel}", fail: "${t:pl_fail}"};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+  function form(p) {
+    if (!open || open.id !== p.gramps_id) return '';
+    if (open.mode === 'ren') return '<div class="fm"><label>' + esc(T.name) + '<input id="f1" maxlength="200" value="' + esc(p.label) + '"></label></div>';
+    return '<div class="fm"><label>' + esc(T.lat) + '<input id="f1" type="number" step="any" min="-90" max="90" inputmode="decimal"></label><label>' + esc(T.lon) + '<input id="f2" type="number" step="any" min="-180" max="180" inputmode="decimal"></label></div>';
+  }
+  function render() {
+    var rows = (cognis.data || {}).places;
+    if (!rows) return;
+    if (!rows.length) { root.innerHTML = '<div class="empty"><b>' + esc(T.none) + '</b>' + esc(T.noneB) + '</div>'; return; }
+    var h = '<ul>';
+    rows.forEach(function (p) {
+      var on = p.lat != null && p.lon != null, id = esc(p.gramps_id), editing = open && open.id === p.gramps_id, sel = (cognis.params || {}).place === p.gramps_id;
+      h += '<li class="c' + (on ? '' : ' off') + (sel ? ' sel' : '') + '" data-id="' + id + '"' + (sel ? ' aria-current="true"' : '') + '><span class="pin">' + PIN + '</span><div><b>' + esc(p.label) + '</b><small>' + esc((Number(p.events) === 1 ? T.ev1 : T.ev).replace('{n}', p.events)) + ' · ' + esc((Number(p.people) === 1 ? T.pe1 : T.pe).replace('{n}', p.people)) + '</small><span class="st">' + esc(on ? T.on : T.off) + '</span></div>' + form(p);
+      h += '<div class="bt">' + (editing ? '<button class="pr" data-act="save">' + esc(T.save) + '</button><button data-act="cancel">' + esc(T.cancel) + '</button>' :
+        (on ? '<button' + (sel ? '' : ' class="pr"') + ' data-act="show" data-id="' + id + '">' + esc(T.show) + '</button>' : '') + '<button data-act="ren" data-id="' + id + '">' + esc(T.ren) + '</button>' + (on ? '' : '<button data-act="put" data-id="' + id + '">' + esc(T.put) + '</button>')) + '</div>';
+      if (editing && msg) h += '<p class="msg" role="alert">' + esc(msg) + '</p>';
+      h += '</li>';
+    });
+    root.innerHTML = h + '</ul>';
+    var now = (cognis.params || {}).place || '';
+    if (focusId && now === focusId) {
+      // Selecting rebuilds the list: keep the keyboard on the button that was used.
+      var f = root.querySelector('button[data-act="show"][data-id="' + focusId + '"]');
+      if (f) f.focus();
+      focusId = '';
+    } else if (now !== shown) {
+      // Selected on the map: bring its card into view in this frame.
+      var li = now && root.querySelector('li.sel');
+      if (li) document.scrollingElement.scrollTop = Math.max(0, li.offsetTop - 8);
+    }
+    shown = now;
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var a = b.dataset.act;
+    if (a === 'show') { focusId = b.dataset.id; cognis.setParam('place', b.dataset.id); }
+    else if (a === 'ren' || a === 'put') { open = {id: b.dataset.id, mode: a}; msg = ''; render(); var f = root.querySelector('#f1'); if (f) f.focus(); }
+    else if (a === 'cancel') { open = null; render(); }
+    else if (a === 'save' && open) {
+      var v1 = root.querySelector('#f1').value.trim(), f2 = root.querySelector('#f2'), run;
+      if (open.mode === 'ren') run = cognis.runAction('rename_place', {place: open.id, title: v1});
+      else run = cognis.runAction('move_place', {place: open.id, lat: Number(v1), lon: Number(f2 && f2.value)});
+      b.disabled = true;
+      run.then(function () { open = null; msg = ''; render(); }, function (err) { msg = T.fail + ' ' + (err && err.message ? err.message : ''); b.disabled = false; render(); });
+    }
+  });
+  // A fixed frame: with hundreds of places the list scrolls inside it instead of growing the page.
+  cognis.resize(420);
+  cognis.on('data', render);
+  cognis.on('params', render);
+  render();
+})();
+</script>

@@ -1,0 +1,407 @@
+<style>
+  :root { --m1: #284383; --m2: #99b4e5; --m3: #f5ead4; --m4: #efb434; --m5: #c85c16 }
+  :root[data-theme="dark"] { --m1: #5777cb; --m2: #99b4e5; --m3: #f5ead4; --m4: #f4ba3e; --m5: #d5702d }
+  [data-value="1"] { --mood: var(--m1) }
+  [data-value="2"] { --mood: var(--m2) }
+  [data-value="3"] { --mood: var(--m3) }
+  [data-value="4"] { --mood: var(--m4) }
+  [data-value="5"] { --mood: var(--m5) }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body { margin: 0; color: var(--cognis-text); font: 15px/1.45 var(--cognis-font-sans), sans-serif }
+  main { display: grid; gap: 18px; padding: 2px 3px 14px }
+  h2, p { margin: 0; overflow-wrap: anywhere }
+  h2 { font-size: 20px; letter-spacing: -.02em }
+  .muted, .axis { color: var(--cognis-text-secondary) }
+  .surface {
+    min-width: 0; padding: clamp(14px, 2.4vw, 25px);
+    border: 1px solid var(--cognis-line); border-radius: max(14px, var(--cognis-radius));
+    background: var(--cognis-surface);
+  }
+  .heading { display: grid; gap: 10px }
+  .years { display: flex; flex-wrap: wrap; gap: 6px }
+  button, input, summary { font: inherit; color: inherit; min-width: 0 }
+  button, summary { cursor: pointer }
+  button:disabled, summary[aria-disabled="true"] { cursor: default }
+  :is(button,input,summary):focus-visible { outline: 2px solid var(--cognis-text); outline-offset: 2px; z-index: 1 }
+  .pill, input {
+    min-height: 44px; padding: 4px 12px; border: 1px solid var(--cognis-line);
+    border-radius: 999px; background: var(--cognis-surface-raised);
+  }
+  .pill { min-width: 44px }
+  .pill:disabled { opacity: .5 }
+  #year { width: 76px; text-align: center; font-weight: 650 }
+  .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px) auto; align-items: center; gap: 12px 20px }
+  .ratings { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px }
+  .rating {
+    display: grid; justify-items: center; align-content: start; gap: 5px;
+    padding: 3px 0; border: 0; background: none; font-size: 13px; font-weight: 650; overflow-wrap: anywhere;
+  }
+  .sample { display: block; background: var(--mood); flex: none; width: 13px; height: 13px; border-radius: 4px }
+  .rating .sample { width: min(100%, 51px); height: auto; aspect-ratio: 1; border-radius: 13px }
+  .rating[aria-pressed="true"] .sample { outline: 2px solid var(--cognis-text); outline-offset: 2px }
+  .rating:disabled .sample { opacity: .65 }
+  .link { background: none; border: 0; padding: 4px 0; min-height: 44px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em }
+  .saved { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-height: 44px }
+  .saved p { flex: 1 1 140px }
+  .fields { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px }
+  .fields label { display: grid; min-width: 0; gap: 3px }
+  .fields label:first-child { flex: 1 1 185px }
+  input { max-width: 100% }
+  #message:not(:empty) { margin-top: 6px }
+  #poster h2 { margin-bottom: 12px }
+  #grid { display: grid; grid-template-columns: 31px repeat(31, minmax(0, 1fr)); gap: 5px; align-items: center }
+  .month { grid-column: 1; grid-row: var(--month); text-align: right; padding-right: 2px }
+  .day { grid-column: var(--day); grid-row: 1; text-align: center }
+  .month .short { display: none }
+  .axis { font-size: 12px; font-variant-numeric: tabular-nums }
+  .pixel {
+    grid-column: var(--day); grid-row: var(--month); aspect-ratio: 1; width: 100%;
+    background: var(--mood, var(--cognis-surface)); border: 0; padding: 0; border-radius: clamp(3px, .55vw, 6px);
+  }
+  .pixel[data-value], .sample { box-shadow: inset 0 0 0 1px var(--cognis-line) }
+  .pixel.empty, .pixel.future { background: transparent }
+  .pixel.empty { border: 1px dashed color-mix(in srgb, var(--cognis-line), var(--cognis-text) 22%) }
+  .pixel.future { border: 1px solid color-mix(in srgb, var(--cognis-line), var(--cognis-surface) 35%) }
+  .pixel.today { outline: 1.5px solid var(--cognis-text); outline-offset: 1px }
+  .pixel.picked { outline: 2px solid var(--cognis-accent); outline-offset: 1px; z-index: 1 }
+  .pixel:focus-visible { outline: 2px solid var(--cognis-text); outline-offset: 1px }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 13px; margin: 13px 0 0; padding: 0; list-style: none }
+  .legend li { display: flex; align-items: center; gap: 5px; font-size: 12px }
+  #selection {
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+    background: color-mix(in srgb, var(--cognis-surface-raised) 13%, var(--cognis-text) 87%);
+    color: var(--cognis-surface); border: 1px solid var(--cognis-line);
+  }
+  :root[data-theme="dark"] #selection { background: var(--cognis-surface-raised); color: var(--cognis-text) }
+  #selection p { white-space: pre-wrap }
+  @media (max-width: 650px) {
+    #grid { grid-template-columns: 17px repeat(12, minmax(0, 1fr)); gap: 3px }
+    .month { grid-column: var(--month); grid-row: 1; padding: 0; text-align: center }
+    .month .short { display: inline }
+    .month .long { display: none }
+    .day { grid-column: 1; grid-row: var(--day); text-align: right; padding-right: 2px }
+    .pixel { grid-column: var(--month); grid-row: var(--day) }
+    .form { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px }
+    .ratings { grid-column: 1 / -1; grid-row: 2 }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .saved:not([hidden]) { animation: settle 260ms ease-out }
+    .rating { transition: transform 120ms ease-out }
+    .rating:active:not(:disabled) { transform: scale(.94) }
+    .pixel.just-saved { animation: fill-pop 340ms ease-out }
+    @keyframes settle { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+    @keyframes fill-pop {
+      0% { transform: scale(.74); background: var(--cognis-surface) }
+      58% { transform: scale(1.13) }
+      100% { transform: scale(1); background: var(--mood) }
+    }
+  }
+</style>
+
+<main>
+  <header class="heading" aria-label="${t:a_summary}">
+    <p id="dek" class="muted" aria-live="polite">${t:loading_year}</p>
+    <div class="years" role="group" aria-label="${t:a_years}">
+      <button class="pill" id="previous" type="button" aria-label="${t:prev_year}">‹</button>
+      <input class="pill" id="year" type="text" inputmode="numeric" maxlength="4" aria-label="${t:a_choose_year}">
+      <button class="pill" id="next" type="button" aria-label="${t:next_year}">›</button>
+    </div>
+  </header>
+  <section class="surface" aria-label="${t:a_checkin}">
+    <div id="saved" class="saved" hidden>
+      <span class="sample" id="today-sample" aria-hidden="true"></span>
+      <p><strong id="today-rating"></strong><span id="today-note"></span></p>
+      <button class="link" id="change" type="button">${t:change}</button>
+    </div>
+    <div id="form" class="form">
+      <div>
+        <h2 id="question">${t:q_default}</h2>
+        <p id="save-target" class="muted"></p>
+      </div>
+      <div class="ratings" id="ratings" role="group" aria-labelledby="question"></div>
+      <button class="link" id="add-note" type="button" aria-controls="fields" aria-expanded="false">${t:add_note}</button>
+      <div id="fields" class="fields" hidden>
+        <label>${t:note_label}<input id="note" type="text" maxlength="500" placeholder="${t:note_ph}"></label>
+        <label>${t:date_label}<input id="save-date" type="date" min="1900-01-01" max="2199-12-31"></label>
+      </div>
+    </div>
+    <p id="message" class="muted" role="status"></p>
+  </section>
+  <section id="poster" class="surface" aria-labelledby="poster-title">
+    <h2 id="poster-title">${t:poster_year}</h2>
+    <div id="grid" role="group" aria-label="${t:a_grid}"></div>
+    <div id="selection" aria-live="polite" hidden>
+      <strong id="selection-title"></strong>
+      <p id="selection-note"></p>
+    </div>
+    <ul class="legend muted" id="legend" aria-label="${t:a_legend}"></ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const grid = get('grid'), yearInput = get('year'), message = get('message');
+  const ratings = get('ratings'), dateInput = get('save-date'), note = get('note');
+  const dayMs = 86400000;
+  const T = {
+    locale: "${t:locale}", todayIs: "${t:today_is}", recordingFor: "${t:recording_for}", badDate: "${t:bad_date}", saving: "${t:saving}",
+    savedFor: "${t:saved_for}", saveFailed: "${t:save_failed}", future: "${t:future_day}", notRecorded: "${t:not_recorded}",
+    aFuture: "${t:a_future}", aNotRec: "${t:a_not_rec}", badYear: "${t:bad_year}", unavailable: "${t:unavailable}",
+    hideNote: "${t:hide_note}", addNote: "${t:add_note}", posterYear: "${t:poster_year}", dekSoFar: "${t:dek_so_far}", dekFull: "${t:dek_full}",
+    dekStreak: "${t:dek_streak}", spanIn: "${t:span_in}", spanRange: "${t:span_range}",
+    dayOne: "${t:days_one}", dayFew: "${t:days_few}", dayOther: "${t:days_other}"
+  };
+  const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => key in values ? values[key] : all);
+  const plural = new Intl.PluralRules(T.locale);
+  const days = n => fill({one: T.dayOne, few: T.dayFew}[plural.select(n)] || T.dayOther, {n});
+  const dateLabel = new Intl.DateTimeFormat(T.locale, {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'});
+  const monthName = (m, style) => new Intl.DateTimeFormat(T.locale, {month: style, timeZone: 'UTC'}).format(Date.UTC(2001, m - 1, 1));
+  const narrow = matchMedia('(max-width: 650px)');
+  let year, today, selected, focused, running, animate, settings = {}, editing = false;
+  let records = new Map(), cells = new Map();
+  const label = value => settings['label_' + value];
+  const asDate = key => new Date(key + 'T00:00:00Z');
+  const keyOf = date => date.toISOString().slice(0, 10);
+  function showFields(open, focus = false) {
+    get('fields').hidden = !open;
+    get('add-note').setAttribute('aria-expanded', open);
+    get('add-note').textContent = open ? T.hideNote : T.addNote;
+    if (focus) note.focus();
+  }
+  function updateForm() {
+    if (!today) return;
+    const entry = records.get(today);
+    const compact = Boolean(entry && !editing);
+    get('saved').hidden = !compact;
+    get('form').hidden = compact;
+    const blocked = Boolean(running) || !cognis.canAct || cognis.status !== 'fresh';
+    get('change').disabled = blocked;
+    get('add-note').disabled = blocked;
+    for (const button of ratings.children) {
+      button.disabled = blocked;
+      button.setAttribute('aria-pressed', Number(button.dataset.value) === records.get(dateInput.value || today)?.value);
+    }
+    if (entry) {
+      get('today-sample').dataset.value = entry.value;
+      get('today-rating').textContent = fill(T.todayIs, {label: label(entry.value)});
+      get('today-note').textContent = entry.note ? ' — ' + entry.note : '';
+    }
+    get('save-target').textContent = dateInput.value && dateInput.value !== today && dateInput.validity.valid
+      ? fill(T.recordingFor, {date: dateLabel.format(asDate(dateInput.value))})
+      : dateLabel.format(asDate(today));
+  }
+  async function save(value) {
+    if (running) return;
+    if (!dateInput.validity.valid) {
+      message.textContent = T.badDate;
+      return;
+    }
+    const date = dateInput.value, text = note.value;
+    const pending = {key: date || today, value, text: text.trim(), runId: null};
+    running = pending;
+    message.textContent = T.saving;
+    updateForm();
+    try {
+      const result = await cognis.runAction('record_day', {value, date, note: text});
+      if (running !== pending) return;
+      pending.runId = result.run_id;
+      finish(result);
+    } catch (error) {
+      running = null;
+      message.textContent = error.message || T.saveFailed;
+      updateForm();
+    }
+  }
+  function popIfSaved() {
+    if (!animate || animate.key !== today || !cells.has(today)) return;
+    const entry = records.get(today);
+    if (entry?.value !== animate.value || (entry.note || '') !== animate.text) return;
+    const pixel = cells.get(today);
+    pixel.classList.add('just-saved');
+    pixel.addEventListener('animationend', () => pixel.classList.remove('just-saved'), {once: true});
+    animate = null;
+  }
+  function finish(result) {
+    if (!running?.runId || running.runId !== result.run_id) return;
+    if (result.status !== 'completed' && result.status !== 'failed') return;
+    if (result.status === 'completed') {
+      if (running.key === today && Number(today.slice(0, 4)) === year) animate = running;
+      message.textContent = fill(T.savedFor, {date: dateLabel.format(asDate(running.key))});
+      editing = false;
+      note.value = '';
+      dateInput.value = '';
+      showFields(false);
+    } else {
+      message.textContent = result.error || T.saveFailed;
+    }
+    running = null;
+    updateForm();
+    popIfSaved();
+  }
+  function select(key) {
+    cells.get(selected)?.classList.remove('picked');
+    selected = cells.has(key) ? key : null;
+    get('selection').hidden = !selected;
+    if (!selected) return;
+    cells.get(selected).classList.add('picked');
+    const entry = records.get(selected);
+    get('selection-title').textContent = dateLabel.format(asDate(selected)) + ' · ' +
+      (entry ? label(entry.value) : selected > today ? T.future : T.notRecorded);
+    get('selection-note').textContent = entry?.note || '';
+  }
+  function moveFocus(key, move = true) {
+    if (!cells.has(key)) return;
+    if (cells.has(focused)) cells.get(focused).tabIndex = -1;
+    focused = key;
+    cells.get(key).tabIndex = 0;
+    if (move) cells.get(key).focus();
+  }
+  function drawPoster() {
+    const oldFocus = grid.contains(document.activeElement);
+    cells = new Map();
+    const fragment = document.createDocumentFragment();
+    for (let month = 0; month < 12; month++) {
+      const axis = document.createElement('span'), long = document.createElement('span'), short = document.createElement('span');
+      axis.className = 'axis month';
+      axis.style.setProperty('--month', month + 2);
+      axis.setAttribute('aria-hidden', 'true');
+      long.className = 'long';
+      short.className = 'short';
+      long.textContent = monthName(month + 1, 'short');
+      short.textContent = monthName(month + 1, 'narrow');
+      axis.append(long, short);
+      fragment.append(axis);
+    }
+    for (const day of [1, 5, 10, 15, 20, 25, 30, 31]) {
+      const axis = document.createElement('span');
+      axis.className = 'axis day';
+      axis.style.setProperty('--day', day + 1);
+      axis.setAttribute('aria-hidden', 'true');
+      axis.textContent = day;
+      fragment.append(axis);
+    }
+    for (let month = 0; month < 12; month++) {
+      const count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      for (let day = 1; day <= count; day++) {
+        const key = keyOf(new Date(Date.UTC(year, month, day)));
+        const entry = records.get(key);
+        const pixel = document.createElement('button');
+        pixel.type = 'button';
+        pixel.className = 'pixel';
+        pixel.dataset.date = key;
+        pixel.tabIndex = -1;
+        pixel.style.setProperty('--month', month + 2);
+        pixel.style.setProperty('--day', day + 1);
+        if (entry) pixel.dataset.value = entry.value;
+        else pixel.classList.add(key > today ? 'future' : 'empty');
+        if (key === today) {
+          pixel.classList.add('today');
+          pixel.setAttribute('aria-current', 'date');
+        }
+        pixel.setAttribute('aria-label', dateLabel.format(asDate(key)) + ', ' +
+          (entry ? label(entry.value) : key > today ? T.aFuture : T.aNotRec));
+        cells.set(key, pixel);
+        fragment.append(pixel);
+      }
+    }
+    grid.replaceChildren(fragment);
+    moveFocus(cells.has(focused) ? focused : cells.has(today) ? today : year + '-01-01', oldFocus);
+    select(selected);
+    popIfSaved();
+  }
+  function render(data) {
+    const clock = data?.clock?.[0];
+    if (!clock) return;
+    today = clock.today;
+    year = Number(clock.year);
+    if (!Number.isInteger(year) || year < 1900 || year > 2199) {
+      get('dek').textContent = T.badYear;
+      return;
+    }
+    const incoming = Object.fromEntries(data.settings.map(row => [row.key, row.value]));
+    if (JSON.stringify(incoming) !== JSON.stringify(settings)) {
+      settings = incoming;
+      get('question').textContent = settings.question;
+      const values = [1, 2, 3, 4, 5];
+      ratings.replaceChildren(...values.map(value => {
+        const button = document.createElement('button'), sample = document.createElement('span');
+        button.type = 'button';
+        button.className = 'rating';
+        button.dataset.value = value;
+        sample.className = 'sample';
+        button.append(sample, label(value));
+        button.onclick = () => save(value);
+        return button;
+      }));
+      get('legend').replaceChildren(...values.map(value => {
+        const item = document.createElement('li'), sample = document.createElement('span');
+        item.dataset.value = value;
+        sample.className = 'sample';
+        item.append(sample, label(value));
+        return item;
+      }));
+    }
+    if (document.activeElement !== yearInput) yearInput.value = year;
+    get('previous').disabled = year <= 1900;
+    get('next').disabled = year >= 2199;
+    records = new Map(data.days.map(row => [row.date, row]));
+    const count = data.days.filter(row => row.date.startsWith(year + '-') && row.date <= today).length;
+    const streak = data.streak[0];
+    const span = streak && (streak.start_month === streak.end_month
+      ? fill(T.spanIn, {month: monthName(streak.start_month, 'long')})
+      : fill(T.spanRange, {from: monthName(streak.start_month, 'long'), to: monthName(streak.end_month, 'long')}));
+    get('dek').textContent = fill(today.startsWith(year + '-') ? T.dekSoFar : T.dekFull, {year, days: days(count)}) +
+      (streak ? fill(T.dekStreak, {days: days(Number(streak.length)), span}) : '') + '.';
+    get('poster-title').textContent = fill(T.posterYear, {year});
+    drawPoster();
+    updateForm();
+  }
+  async function changeYear(value) {
+    if (!/^(19|20|21)[0-9]{2}$/.test(String(value))) {
+      yearInput.value = year || '';
+      return;
+    }
+    if (Number(value) === year) return;
+    try { await cognis.setParam('year', String(value)); }
+    catch (error) { yearInput.value = year; get('dek').textContent = error.message; }
+  }
+  get('previous').onclick = () => changeYear(year - 1);
+  get('next').onclick = () => changeYear(year + 1);
+  yearInput.onchange = () => changeYear(yearInput.value);
+  yearInput.onkeydown = event => { if (event.key === 'Enter') yearInput.blur(); };
+  get('add-note').onclick = () => showFields(get('fields').hidden, get('fields').hidden);
+  get('change').onclick = () => {
+    editing = true;
+    note.value = records.get(today).note || '';
+    updateForm();
+    showFields(Boolean(note.value));
+    ratings.firstElementChild?.focus();
+  };
+  dateInput.oninput = updateForm;
+  grid.onclick = event => {
+    const key = event.target.dataset.date;
+    if (key) { moveFocus(key, false); select(key); }
+  };
+  grid.onkeydown = event => {
+    if (!event.target.dataset.date) return;
+    const direction = {ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1}[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const day = asDate(event.target.dataset.date);
+    const byMonth = narrow.matches === (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+    if (byMonth) {
+      const month = day.getUTCMonth() + direction;
+      const count = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      moveFocus(keyOf(new Date(Date.UTC(year, month, Math.min(day.getUTCDate(), count)))));
+    } else moveFocus(keyOf(new Date(day.getTime() + direction * dayMs)));
+  };
+  cognis.on('data', render);
+  cognis.on('status', status => {
+    if (status === 'failed' && !today) get('dek').textContent = T.unavailable;
+    updateForm();
+  });
+  cognis.on('action', finish);
+})();
+</script>

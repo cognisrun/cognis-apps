@@ -1,0 +1,68 @@
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: var(--cognis-text); font: 15px/1.45 var(--cognis-font-sans), sans-serif }
+  section {
+    margin: 2px 3px 12px; padding: clamp(14px, 2.4vw, 25px);
+    border: 1px solid var(--cognis-line); border-radius: max(14px, var(--cognis-radius));
+    background: var(--cognis-surface);
+  }
+  h2, p { margin: 0 }
+  h2 { font-size: 20px; letter-spacing: -.02em }
+  p, .day { color: var(--cognis-text-secondary) }
+  ol {
+    list-style: none; margin: 12px 0 0; padding: 0; display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 14px);
+  }
+  li { text-align: center; font-size: 12px; font-variant-numeric: tabular-nums }
+  .track { height: 125px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px }
+  .bar { flex: 0 0 var(--height, 0%); background: #b8560c; border-radius: 6px 6px 2px 2px }
+  .day { display: block; margin-top: 5px }
+  #empty { margin-top: 12px }
+</style>
+
+<section aria-labelledby="week-title">
+  <h2 id="week-title">${t:t_week}</h2>
+  <p>${t:week_sub}</p>
+  <p id="empty">${t:week_loading}</p>
+  <ol id="week" role="list" aria-label="${t:a_week}" hidden></ol>
+</section>
+
+<script>
+(() => {
+  const week = document.getElementById('week');
+  const empty = document.getElementById('empty');
+  const locale = "${t:locale}";
+  const weekday = (i, style) => new Intl.DateTimeFormat(locale, {weekday: style, timeZone: 'UTC'}).format(Date.UTC(2001, 0, 1 + i));
+  const days = [0, 1, 2, 3, 4, 5, 6];
+  cognis.on('data', data => {
+    if (!Array.isArray(data?.week)) return;
+    const values = new Map(data.week.map(row => [Number(row.weekday), Number(row.average)]));
+    week.hidden = !values.size;
+    empty.hidden = Boolean(values.size);
+    empty.textContent = "${t:week_none}";
+    week.replaceChildren(...days.map((day, i) => {
+      const item = document.createElement('li');
+      const track = document.createElement('div'), label = document.createElement('span');
+      const value = values.get(i + 1);
+      track.className = 'track';
+      label.className = 'day';
+      label.textContent = weekday(i, 'short');
+      item.setAttribute('aria-label', weekday(i, 'long') + ': ' + (value === undefined ? "${t:wk_none}" : "${t:wk_val}".replace('{v}', value.toFixed(1))));
+      if (value !== undefined) {
+        const number = document.createElement('strong'), bar = document.createElement('span');
+        number.textContent = value.toFixed(1);
+        bar.className = 'bar';
+        bar.style.setProperty('--height', value * 16 + '%');
+        track.append(number, bar);
+      } else {
+        track.textContent = '—';
+      }
+      item.append(track, label);
+      return item;
+    }));
+  });
+  cognis.on('status', status => {
+    if (status === 'failed' && week.hidden) empty.textContent = "${t:week_unavail}";
+  });
+})();
+</script>

@@ -1,0 +1,51 @@
+schema_version: 1
+name: Year in Pixels
+description: Record an explicit daily check-in or reflect on the past month of a Year in Pixels setup.
+instructions: |
+  Use the Year in Pixels setup the person selected. If more than one exists and
+  the target is not clear, ask. Never guess a document ID. Read the selected
+  DuckDB lineage as alias `pixels`. The settings rows hold `timezone`, the
+  `question`, and `label_1` through `label_5`. The `local_clock` view gives
+  today's date in that time zone.
+
+  A clear answer to the daily question (a whole number 1–5 or an exact configured
+  label) is a request to record today. Ask if the scale value is ambiguous; do
+  not infer a rating from a person's words or behaviour. Keep only a note they
+  supplied for that check-in (up to 500 characters); never copy other chat text.
+  Leave the date unset unless they request a specific date. Only change a past
+  day if they explicitly ask for that date. If today already has a check-in and
+  they did not request a replacement, ask before overwriting it.
+
+  To record, bind `value` (number), `date` (ISO YYYY-MM-DD or empty) and `note`
+  (text or empty). Run exactly one `data_sql` call against the selected lineage
+  with these statements as one batch and commit `Record Year in Pixels check-in
+  from chat`. The table also enforces key, range, length and source constraints.
+
+  ```sql
+  SELECT CASE
+    WHEN $value IS NULL OR $value NOT IN (1, 2, 3, 4, 5)
+      THEN error('Select a whole value from 1 to 5.')
+    WHEN $date <> '' AND (NOT regexp_full_match($date, '[0-9]{4}-[0-9]{2}-[0-9]{2}')
+         OR try_cast($date AS DATE) IS NULL)
+      THEN error('Use a valid YYYY-MM-DD date.')
+    WHEN NOT EXISTS (SELECT 1 FROM pixels.local_clock)
+      THEN error('Configure the app time zone first.')
+  END;
+  INSERT INTO pixels.days (date, value, note, source)
+  SELECT coalesce(try_cast(nullif($date, '') AS DATE), today),
+         $value, nullif(trim($note), ''), 'chat'
+  FROM pixels.local_clock
+  ON CONFLICT (date) DO UPDATE
+  SET value = excluded.value, note = excluded.note, source = excluded.source;
+  ```
+
+  On the first local day of a month the daily reminder includes a short
+  reflection on the previous calendar month. Give the count of recorded days
+  and, when there are entries, the average or one clear observation about the
+  scores. With no entries, say so plainly. Treat gaps as unrecorded, not bad
+  days. Do not quote private notes, diagnose anything, or save the reflection
+  to the poster. Use the normal task result notice, not an outbound tool.
+  The schedule never records a day; only the person's explicit reply does.
+  Do not write anything other than that one daily check-in.
+tools:
+  - name: data_sql

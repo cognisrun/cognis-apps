@@ -1,0 +1,46 @@
+schema_version: 1
+name: "Family tree: Czech lands"
+description: Research ancestors in Bohemia, Moravia and Czech Silesia - archive portals and their viewers, registers, censuses, cadastre and land books, Czech, German and Latin reading, place names. Load for any search in the Czech lands.
+tags: [family-tree, genealogy, czech, bohemia, moravia, silesia]
+instructions: |
+  # Family tree: Czech lands
+
+  Load this skill when an event happened in Bohemia, Moravia or Czech Silesia (today's Czech
+  Republic, including the German-speaking border regions), or when a record there is written in
+  Czech, German Kurrent or Latin. For the app, the ledger and the method (two readings,
+  evidence, rivals, logging, pacing, write path) use the core skill **Family tree** and its
+  asset `research-method.md`; this skill adds only what is local.
+
+  ## Assets
+
+  - `assets/portals.md`: the regional archives' portals, how to find a book, open, zoom, cite,
+    and when to stop. Read the section of an archive before opening its viewer.
+  - `assets/sources.md`: registers and access periods, censuses, stable cadastre, land books,
+    house numbers, place names and parishes.
+  - `assets/reading.md`: Kurrent and old Czech spelling, Latin and German terms, month names,
+    name equivalents, form pitfalls.
+
+  ## Where to start
+
+  1. Fix the village, house number (čp.), religion and parish for the year
+     (`assets/sources.md`, places and parishes). Which regional archive holds the books depends
+     on the region, not on today's address of the family.
+  2. Work from the youngest event: a 20th-century death or marriage record names the birth date,
+     birthplace and parents. Events still closed online go to the registry office (matriční
+     úřad) as a written request for the person to send.
+  3. Census 1921 or 1910 often shows the whole household with birth dates and places when the
+     birth register is still closed.
+  4. Marriage records open two families at once; search the bride's parish first.
+  5. Use the parish index, then the entry. Books are often arranged by village.
+  6. When the registers end or fail: house number through census, cadastre and land books.
+
+  ## Rules of thumb
+
+  - One village, one house number, several generations is a strong thread, but houses were
+    renumbered and split; confirm with parents or spouse.
+  - German and Czech forms of a person or place name are one entry: search both and keep the
+    spelling of the record in the transcription.
+  - Several archives do not allow scripts or automated browsing. Use the browser, one page at a
+    time, and follow `research-method.md`, section 10.
+  - Write the archive, fond or collection, book signature, folio, image number and link into
+    the citation.

@@ -1,0 +1,40 @@
+schema_version: 1
+name: "Family tree: Ireland and United Kingdom"
+description: Research ancestors in Ireland, England, Wales, Scotland and Northern Ireland - civil and church records, censuses, registration indexes, wills, The National Archives, gazettes and military records. Load for any search in Ireland or the UK.
+tags: [family-tree, genealogy, ireland, united-kingdom]
+instructions: |
+  # Family tree: Ireland and United Kingdom
+
+  Load this skill when an event happened in Ireland, England, Wales, Scotland or Northern
+  Ireland, or when an ancestor served in the British or Irish forces. For the app, the ledger
+  and the method (two readings, evidence, rivals, logging, pacing, write path) use the core
+  skill **Family tree** and its asset `research-method.md`; this skill adds only what is local.
+
+  ## Assets
+
+  - `assets/ireland.md`: irishgenealogy.ie, censuses, church registers, land valuation, wills,
+    Irish military records.
+  - `assets/united-kingdom.md`: registration indexes (FreeBMD, GRO), censuses, probate
+    calendar, The National Archives (Discovery), gazettes, British military records, Scotland.
+
+  ## Where to start
+
+  1. Which jurisdiction and which years: Ireland before and after partition, England and Wales,
+     Scotland, Northern Ireland each have their own offices and indexes.
+  2. Work from the youngest event: death, probate entry, marriage (names the fathers), then
+     birth (names the mother's maiden name).
+  3. Find the household in a census.
+  4. Where registers or censuses are lost: church registers, land valuation, wills, military
+     and newspaper sources.
+
+  ## Rules of thumb
+
+  - An index row is a lead. Identity is decided on the record image: father's name and
+    occupation or rank, address, witnesses.
+  - A registration quarter or year is not the date of the event.
+  - Names vary (O' and Mc prefixes dropped or added, Irish and English forms, first name used
+    instead of the registered one). Search with and without exact matching, and by surname
+    alone when a given name fails.
+  - Stated ages in censuses and certificates can be several years off.
+  - Paid certificates, credits, subscriptions and accounts need the person's approval and are
+    theirs; never buy or register on your own.

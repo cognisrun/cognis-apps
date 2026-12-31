@@ -1,0 +1,22 @@
+<div id="counts"></div>
+<style>
+body{margin:0;color:var(--cognis-text);font:12px/1.4 system-ui,sans-serif}
+#counts{display:flex;align-items:center;height:44px;gap:3px;white-space:nowrap}
+span{padding:5px;border-radius:20px;background:color-mix(in srgb,currentColor 8%,transparent)}
+</style>
+<script>
+const cs='${t:language}'==='cs';
+const forms=cs?[['osoba','osoby','osob'],['rodina','rodiny','rodin'],['místo','místa','míst']]:
+  [['person','people','people'],['family','families','families'],['place','places','places']];
+cognis.on('data',()=>{
+  const counts=document.getElementById('counts');
+  counts.replaceChildren();
+  ['n','f','p'].forEach((key,i)=>{
+    const n=Number(cognis.data[key][0].n);
+    const chip=document.createElement('span');
+    chip.textContent=n+' '+forms[i][n===1?0:n>=2&&n<=4?1:2];
+    if(i) counts.append('·');
+    counts.append(chip);
+  });
+});
+</script>
