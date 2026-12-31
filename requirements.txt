@@ -1,3 +1,3 @@
 # The public Cognis that packs and validates the apps in CI. Raise it when an app needs a
 # newer Cognis feature (and set that app's requires_cognis to match).
-cognis-controller==0.27.0
+cognis-controller==0.28.0

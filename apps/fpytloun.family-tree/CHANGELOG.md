@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.20] - 2027-01-03
+
+### Added
+
+- The Store page links the app's source code, where anybody can read it and propose changes. Needs Cognis 0.28.0 or later.
+
 ## [1.0.19] - 2026-12-31
 
 ### Added
