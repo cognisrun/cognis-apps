@@ -38,7 +38,7 @@ git tag fpytloun.coffee-brewer/v1.0.13 <commit>
 git push origin fpytloun.coffee-brewer/v1.0.13
 ```
 
-Cognis Store imports new tags within about 30 minutes, keeps its own copy and never changes
+Cognis Store imports new tags within about three hours, keeps its own copy and never changes
 a version it has published. A tag is never moved or deleted; a fix is a new version.
 
 ## Store listing
