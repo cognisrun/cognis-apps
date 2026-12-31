@@ -3,8 +3,8 @@
   "id": "fpytloun.coffee-brewer",
   "publisher": "fpytloun",
   "name": "Coffee brewer",
-  "version": "1.0.12",
-  "requires_cognis": "0.25.1",
+  "version": "1.0.13",
+  "requires_cognis": "0.28.0",
   "default_language": "en",
   "license": "Apache-2.0",
   "summary": "Brew with a guided timer, save recipes and see which flavours you enjoy.",
@@ -44,7 +44,8 @@
         "src": "media/desktop.webp",
         "caption": "Desktop view of Coffee brewer"
       }
-    ]
+    ],
+    "source": "https://github.com/cognisrun/cognis-apps/tree/main/apps/fpytloun.coffee-brewer"
   },
   "app": {
     "icon": {

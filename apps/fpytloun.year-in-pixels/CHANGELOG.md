@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.7] - 2027-01-03
+
+### Added
+
+- The Store page links the app's source code, where anybody can read it and propose changes. Needs Cognis 0.28.0 or later.
+
 ## [1.1.6] - 2026-12-28
 
 - The app is now licensed under the Apache License 2.0. The app itself is unchanged.

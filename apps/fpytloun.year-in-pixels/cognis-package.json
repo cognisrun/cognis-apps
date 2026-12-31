@@ -3,8 +3,8 @@
   "id": "fpytloun.year-in-pixels",
   "publisher": "fpytloun",
   "name": "Year in Pixels",
-  "version": "1.1.6",
-  "requires_cognis": "0.25.0",
+  "version": "1.1.7",
+  "requires_cognis": "0.28.0",
   "default_language": "en",
   "license": "Apache-2.0",
   "summary": "Give each day a colour and watch the year take shape.",
@@ -39,7 +39,8 @@
         "src": "media/desktop.webp",
         "caption": "Desktop view of Year in Pixels"
       }
-    ]
+    ],
+    "source": "https://github.com/cognisrun/cognis-apps/tree/main/apps/fpytloun.year-in-pixels"
   },
   "app": {
     "icon": {
