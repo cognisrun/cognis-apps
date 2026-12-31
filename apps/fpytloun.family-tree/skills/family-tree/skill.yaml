@@ -53,8 +53,8 @@ instructions: |
     partner, link and unlink, edit, names, events, notes, citations, places, home person, and
     the research actions below). They write exactly the rows the app expects and refuse a
     broken result. Person inputs take the person's readable ID (`I0001`).
-  - Research actions: `add_transcription`, `edit_transcription`, `set_record_image` (needs an
-    upload, so the person runs it), `delete_transcription`; `set_event_evidence`,
+  - Research actions: `add_transcription`, `edit_transcription`, `set_record_image`,
+    `delete_transcription`; `set_event_evidence`,
     `set_parent_evidence`, `set_partner_evidence`; `set_living`, `set_note_visibility`;
     `add_story`, `edit_story`, `delete_story`; `add_question`, `edit_question`,
     `delete_question`, `add_log_entry`; `set_line_summary`; `add_place_period`,
@@ -63,8 +63,21 @@ instructions: |
     keeps the stored one). `delete_question` keeps its diary entries without the question;
     one stays visible to family readers only if they could see the question and the entry
     names a person of its own who is not living.
-  - `deliverable_action_run` takes no files: ask the person to upload photos and documents on
-    the profile. "This is me" is their own choice too, on their own profile.
+  - Files: an action's file input takes a list with the ID of a saved file (`art_…`) that
+    belongs to the person and that you can read. The action stores its own copy, which everyone
+    who sees the document can see; the source file does not change. Without such a file, ask
+    the person to upload it on the page. This needs a Cognis newer than 0.27.0; an older one
+    answers `file_inputs_unsupported`, so ask the person instead.
+  - Put the picture of a register record on its transcription (JPEG, PNG, GIF or WebP crop;
+    save it first if you only have it as a local file):
+    `deliverable_action_run(deliverable_id=<Family tree dashboard>, action="set_record_image",
+    inputs={"record": "T0001", "image": ["art_…"], "regions": "0.05,0.30,0.90,0.12"})`.
+    `regions` marks the entry: `x,y,width,height` as fractions 0..1 of the picture (or
+    percentages), several rectangles separated by `;`. Each call replaces the record's picture
+    and its rectangles, so leaving `regions` out removes them. For many records,
+    run one at a time, follow each with `deliverable_action_get` until it succeeds, and stay
+    under six runs a minute.
+  - "This is me" is the person's own choice, on their own profile.
   - When no action fits, write with `data_sql` and a `commit` message in one batch of at
     most 25 statements. Give new rows unique handles (`'_' || md5(…)`-style, unique within
     the batch) and the next free readable ID (`I0001`, `F0001`, `E0001`, `P0001`, `S0001`,

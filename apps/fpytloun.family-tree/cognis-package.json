@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "fpytloun.family-tree",
   "name": "Family tree",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "default_language": "en",
   "publisher": "fpytloun",
   "license": "Apache-2.0",

@@ -1,10 +1,16 @@
 # Changelog
 
-## [1.0.20] - 2027-01-03
+## [1.0.21] - 2027-01-03
 
 ### Added
 
 - The Store page links the app's source code, where anybody can read it and propose changes. Needs Cognis 0.28.0 or later.
+
+## [1.0.20] - 2026-12-31
+
+### Changed
+
+- Your agent can put the picture of a register record on its transcription from a file it has already saved for you, with the entry outlined. No upload from you is needed. This needs a Cognis newer than 0.27.0; older versions look and work as before.
 
 ## [1.0.19] - 2026-12-31
 
