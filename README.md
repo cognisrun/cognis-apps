@@ -22,7 +22,8 @@ set up and update one.
    changed app is packed and validated with the public Cognis pinned in `requirements.txt`.
 2. A maintainer merges it and tags the release as `<package id>/v<version>`, for example
    `fpytloun.coffee-brewer/v1.0.13`.
-3. Cognis Store imports new tags within about three hours. It keeps its own copy of every
+3. Cognis Store imports new tags within about three hours, or at once when a maintainer starts
+   the import. It keeps its own copy of every
    released version, validates and signs it, and publishes it. A released version never
    changes; a fix is a new, higher version.
 

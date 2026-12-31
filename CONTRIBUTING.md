@@ -8,7 +8,9 @@ Fixes and improvements to the apps here are welcome, from forks too.
 2. Raise `version` in `cognis-package.json` (a fix is a patch version) and add a dated entry
    to the app's `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com), for example
    `## [1.0.13] - 2027-01-05`). The store needs the date of the version it publishes.
-3. If the change needs a newer Cognis, set `requires_cognis` to that version.
+3. If the change needs a newer Cognis, set `requires_cognis` to that version. CI checks with
+   the public Cognis from PyPI, so a change that needs an unreleased Cognis waits for that
+   release.
 4. Check the app locally (below) and open a pull request against `main`. CI runs the same
    check. A maintainer reviews it.
 
@@ -38,8 +40,9 @@ git tag fpytloun.coffee-brewer/v1.0.13 <commit>
 git push origin fpytloun.coffee-brewer/v1.0.13
 ```
 
-Cognis Store imports new tags within about three hours, keeps its own copy and never changes
-a version it has published. A tag is never moved or deleted; a fix is a new version.
+Cognis Store imports new tags within about three hours (a maintainer can start the import at
+once), keeps its own copy and never changes a version it has published. Every change to these
+apps starts here; the store never gets a version that has no tag here. A tag is never moved or deleted; a fix is a new version.
 
 ## Store listing
 
