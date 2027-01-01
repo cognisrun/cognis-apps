@@ -12,6 +12,7 @@
       "type": "tool_call",
       "tool_call": {
         "tool": "data_sql",
+        "allow_side_effects": true,
         "args": {
           "sources": {
             "book": "{{ vars.book }}"

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.13] - 2027-01-01
+
+### Fixed
+
+- The monthly car service check runs again. Cognis stopped its first step before it read the book, so the check failed every month.
+
 ## [1.0.12] - 2027-01-03
 
 ### Added
