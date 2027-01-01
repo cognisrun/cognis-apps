@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "fpytloun.car-service-book",
   "name": "Car service book",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "publisher": "fpytloun",
   "license": "Apache-2.0",
   "summary": "A service book for your cars: what was done, what is due next and what it costs.",
