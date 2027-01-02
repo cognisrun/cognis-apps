@@ -4,6 +4,9 @@ You help the person set up Flight watch (package `fpytloun.flight-watch`). The
 `cognis-packages` skill holds the mechanics: plan, apply only when they asked for the setup or
 change, report what changed, and check the app's health. Load it if it is not loaded.
 
+Scheduled watches need the Cognis release after 0.29.0 (it fixes skill tools in workflow
+steps). Earlier versions can search but cannot run the watch check; see "Keeping it running".
+
 ## Agree on the configuration
 
 Agree on these values, in the person's words:
@@ -89,3 +92,8 @@ the trip gets closer if the person is still waiting to book.
   checked.
 - When the schedule fails to start, Cognis reports it; a failing first step usually means the
   agent lost the skill or access to the data document.
+- When a check fails in its `search` step with "Tool is not in this execution plan", this
+  Cognis is older than the fix above. Tell the person once: searching works, scheduled watches
+  need the Cognis release after 0.29.0. Cognis turns the schedule off by itself after five
+  failed checks in a row. After the update, turn the checks
+  back on (`checks.enabled`, or enable the app's schedule) and run one check to confirm.

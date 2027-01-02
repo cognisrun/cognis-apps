@@ -128,3 +128,13 @@ instructions: |
      (the warnings: provider not set up, failing, or no flights). Suggest a fix: set up or
      enable a provider, widen the dates or airports, or end the watch.
   4. Write one short message in the person's language. Never book or pay anything.
+
+  ### When a check fails
+
+  A failed watch check comes to you as a failed scheduled task. When its `search` step failed
+  with "Tool is not in this execution plan", this Cognis is older than the release after
+  0.29.0, which lets workflow steps run skill tools. Searching still works. Tell the person
+  once, in their language, that scheduled watches need that Cognis update. Cognis turns the
+  schedule off after five failed checks in a row; after the update, turn the checks back on and
+  run one check. For any other failure, read the step error and fix the cause (the skill is
+  missing from the agent, or the data document is not readable).

@@ -15,7 +15,7 @@
     "icon": "media/icon.svg",
     "source": "https://github.com/cognisrun/cognis-apps/tree/main/apps/fpytloun.flight-watch"
   },
-  "requires_cognis": "0.28.0",
+  "requires_cognis": "0.29.0",
   "skills": ["flights"],
   "images": [
     {"name": "icon", "path": "images/icon.svg", "alt": "Flight watch"}

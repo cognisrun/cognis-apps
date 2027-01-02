@@ -46,6 +46,8 @@ rest.
 
 ## Limits
 
+- Scheduled watches need the Cognis release after 0.29.0, which fixes skill tools in workflow
+  steps. On 0.29.0 your agent can search, but the watch check fails.
 - The app searches and watches. It never books or pays; your agent stops before payment and
   you pay on the airline's site.
 - Prices come from the providers, not the airlines. Always check the total on the airline's

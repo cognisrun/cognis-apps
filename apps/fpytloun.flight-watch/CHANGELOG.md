@@ -9,3 +9,4 @@
 - A dashboard with your watched flights, their current cheapest price, trend and last check, a price history, and buttons to pause, resume or end a watch.
 - A skill that teaches your agent to search with your real bags, verify the price at the airline, book directly with the airline and stop before payment.
 - Czech and English.
+- Scheduled watch checks need the Cognis release after 0.29.0; on 0.29.0 searching works and the agent is told why the check fails.
