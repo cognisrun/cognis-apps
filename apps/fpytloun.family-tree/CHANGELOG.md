@@ -16,6 +16,7 @@
 - The Anniversaries page works for large trees. It ran out of memory at about a thousand people, and twins born at the same registered event showed up twice.
 - A profile no longer shows the Gramps ID as a fact, nor Gramps' own notes about records it could not import.
 - Texts no longer address the reader informally where that reads oddly in print.
+- Text in brackets, such as "District archive (demo)" in the research diary, shows as written. Cognis typeset it as a formula.
 
 ### Upgrade
 

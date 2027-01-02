@@ -4207,13 +4207,14 @@
   {
    "id": "home",
    "title": "${t:page_home}",
-   "icon": "flower",
+   "icon": "home",
    "blocks": [
     {
      "type": "markdown",
      "content": {
       "query": "\nWITH h AS (SELECT family_name FROM ledger.v_home_stats),\ns AS (SELECT title, array_to_string(list_filter(string_split(replace(text, chr(13), ''), chr(10) || chr(10)),\n  x -> trim(x) <> '')[1:2], chr(10) || chr(10)) AS excerpt FROM ledger.v_story ORDER BY featured DESC, ord, id LIMIT 1)\nSELECT concat_ws(chr(10) || chr(10), '## ' || coalesce(replace('${q:home_heading}', '{name}', regexp_replace((SELECT family_name FROM h), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '${q:home_heading_blank}'), '### ' || regexp_replace((SELECT title FROM s), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), (SELECT CASE WHEN length(excerpt) > 4000 THEN left(excerpt, 4000) || '…' ELSE excerpt END FROM s), CASE WHEN EXISTS (SELECT 1 FROM s) THEN '**[' || '${q:home_read}' || ' →](#family)**' WHEN NOT EXISTS (SELECT 1 FROM ledger.v_public_person) THEN '${q:home_start}' || ' [' || '${q:home_add_first}' || ' →](#tree)' ELSE '${q:home_no_story}' END) AS value"
-     }
+     },
+     "math": false
     },
     {
      "type": "markdown",
@@ -4231,7 +4232,8 @@
      },
      "when": {
       "query": "SELECT coalesce((SELECT EXISTS (WITH a AS (SELECT id, date, title, category, living, year(current_date) AS y FROM ledger.v_anniversary WHERE NOT living),\nn AS (SELECT *, coalesce(try(make_date(y, month(date), day(date))), make_date(y, 3, 1)) AS this_year FROM a),\nm AS (SELECT *, CASE WHEN this_year >= current_date THEN this_year ELSE coalesce(try(make_date(y + 1, month(date), day(date))), make_date(y + 1, 3, 1)) END AS next FROM n)\nSELECT * FROM m WHERE next <= current_date + 30)), false) AS value"
-     }
+     },
+     "math": false
     },
     {
      "type": "markdown",
@@ -4352,7 +4354,7 @@
   {
    "id": "family",
    "title": "${t:page_family}",
-   "icon": "note",
+   "icon": "book",
    "blocks": [
     {
      "type": "tabs",
@@ -4364,19 +4366,22 @@
          "type": "markdown",
          "content": {
           "query": "SELECT value FROM (WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (SELECT unnest(range(1, len(parts) + 1)) AS i, unnest(parts) AS part FROM (SELECT string_split(replace(body, chr(13), ''), chr(10)) AS parts FROM (\nSELECT string_agg(concat_ws(chr(10) || chr(10), '## ' || regexp_replace(title, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), text, '*' || '${q:story_with}' || ': ' || regexp_replace(persons, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*'), chr(10) || chr(10) || '---' || chr(10) || chr(10) ORDER BY featured DESC, ord, id) AS body\nFROM ledger.v_story) d) l) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 0), NULL) AS value, count(*) FILTER (WHERE chunk = 0) AS held FROM q) c WHERE held > 0) f UNION ALL SELECT '${q:story_empty}' WHERE NOT EXISTS (SELECT 1 FROM ledger.v_story)"
-         }
+         },
+         "math": false
         },
         {
          "type": "markdown",
          "content": {
           "query": "WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (SELECT unnest(range(1, len(parts) + 1)) AS i, unnest(parts) AS part FROM (SELECT string_split(replace(body, chr(13), ''), chr(10)) AS parts FROM (\nSELECT string_agg(concat_ws(chr(10) || chr(10), '## ' || regexp_replace(title, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), text, '*' || '${q:story_with}' || ': ' || regexp_replace(persons, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*'), chr(10) || chr(10) || '---' || chr(10) || chr(10) ORDER BY featured DESC, ord, id) AS body\nFROM ledger.v_story) d) l) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 1), NULL) AS value, count(*) FILTER (WHERE chunk = 1) AS held FROM q) c WHERE held > 0"
-         }
+         },
+         "math": false
         },
         {
          "type": "markdown",
          "content": {
           "query": "WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (SELECT unnest(range(1, len(parts) + 1)) AS i, unnest(parts) AS part FROM (SELECT string_split(replace(body, chr(13), ''), chr(10)) AS parts FROM (\nSELECT string_agg(concat_ws(chr(10) || chr(10), '## ' || regexp_replace(title, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), text, '*' || '${q:story_with}' || ': ' || regexp_replace(persons, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*'), chr(10) || chr(10) || '---' || chr(10) || chr(10) ORDER BY featured DESC, ord, id) AS body\nFROM ledger.v_story) d) l) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 2), CASE WHEN count(*) FILTER (WHERE chunk > 2) > 0 THEN '*' || '${q:story_more}' || '*' END) AS value, count(*) FILTER (WHERE chunk = 2) AS held FROM q) c WHERE held > 0"
-         }
+         },
+         "math": false
         },
         {
          "type": "data_table",
@@ -4439,7 +4444,8 @@
          "type": "markdown",
          "content": {
           "query": "WITH l AS (SELECT line, coalesce(nullif(title, ''), surname, root_name) AS title, summary, people, earliest_year FROM ledger.v_family_line),\nm AS (\n  SELECT line, string_agg(label, ', ' ORDER BY kekule) AS names FROM (\n    SELECT a.line, a.kekule, regexp_replace(p.name, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || CASE WHEN p.birth_year IS NULL AND p.death_year IS NULL THEN '' ELSE ' (' || coalesce(CAST(p.birth_year AS VARCHAR), '?') || '–' || coalesce(CAST(p.death_year AS VARCHAR), '') || ')' END AS label\n    FROM (SELECT line, person, min(kekule) AS kekule FROM ledger.v_ahnentafel WHERE line IS NOT NULL GROUP BY line, person) a\n    JOIN ledger.v_public_person p ON p.id = a.person\n    QUALIFY row_number() OVER (PARTITION BY a.line ORDER BY a.kekule) <= 40)\n  GROUP BY line),\nt AS (\n  SELECT string_agg(concat_ws(chr(10) || chr(10),\n    '## ' || CAST(l.line + 1 AS VARCHAR) || ' · ' || regexp_replace(l.title, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'),\n    CASE WHEN length(l.summary) > 1500 THEN left(l.summary, 1500) || '…' ELSE l.summary END,\n    '*' || concat_ws(' · ', '${q:since}' || ' ' || CAST(l.earliest_year AS VARCHAR), CAST(l.people AS VARCHAR) || ' ' || CASE WHEN l.people = 1 THEN '${q:person_one}' WHEN l.people < 5 THEN '${q:person_few}' ELSE '${q:person_other}' END) || '*',\n    CASE WHEN m.names IS NOT NULL THEN '**' || '${q:line_people}' || '** ' || m.names END), chr(10) || chr(10) ORDER BY l.line) AS value\n  FROM l LEFT JOIN m ON m.line = l.line)\nSELECT coalesce((SELECT CASE WHEN length(value) > 16000 THEN left(value, 16000) || '…' ELSE value END FROM t WHERE value IS NOT NULL),\n  '**' || '${q:lines_empty}' || '**' || chr(10) || chr(10) || '${q:lines_empty_body}') AS value"
-         }
+         },
+         "math": false
         }
        ]
       },
@@ -4450,7 +4456,8 @@
          "type": "markdown",
          "content": {
           "query": "WITH t AS (SELECT string_agg(concat_ws(chr(10) || chr(10), '### ' || regexp_replace(title, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'),\n    CASE WHEN length(text) > 1500 THEN left(text, 1500) || '…' ELSE text END,\n    CASE WHEN nullif(persons, '') IS NOT NULL THEN '*' || regexp_replace(persons, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*' END), chr(10) || chr(10) ORDER BY featured DESC, ord, id) AS value\n  FROM ledger.v_fact)\nSELECT coalesce((SELECT CASE WHEN length(value) > 16000 THEN left(value, 16000) || '…' ELSE value END FROM t WHERE value IS NOT NULL),\n  '**' || '${q:facts_empty}' || '**' || chr(10) || chr(10) || '${q:facts_empty_body}') AS value"
-         }
+         },
+         "math": false
         },
         {
          "type": "actions",
@@ -6260,7 +6267,8 @@
      },
      "when": {
       "query": "SELECT coalesce((SELECT EXISTS (WITH a AS (SELECT id, date, title, category, living, year(current_date) AS y FROM ledger.v_anniversary),\nn AS (SELECT *, coalesce(try(make_date(y, month(date), day(date))), make_date(y, 3, 1)) AS this_year FROM a),\nm AS (SELECT *, CASE WHEN this_year >= current_date THEN this_year ELSE coalesce(try(make_date(y + 1, month(date), day(date))), make_date(y + 1, 3, 1)) END AS next FROM n)\nSELECT * FROM m WHERE next <= current_date + 14)), false) AS value"
-     }
+     },
+     "math": false
     },
     {
      "type": "select",
@@ -6784,7 +6792,7 @@
   {
    "id": "research",
    "title": "${t:page_research}",
-   "icon": "eye",
+   "icon": "search",
    "blocks": [
     {
      "type": "tabs",
@@ -6912,25 +6920,29 @@
          "type": "markdown",
          "content": {
           "query": "SELECT value FROM (WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (\nSELECT row_number() OVER (ORDER BY ts DESC, id DESC) AS i, entry || chr(10) AS part\nFROM (SELECT id, ts, concat_ws(chr(10) || chr(10), '### ' || CAST(day(ts) AS VARCHAR) || '${q:date_day_suffix} ' || ['${q:date_january}', '${q:date_february}', '${q:date_march}', '${q:date_april}', '${q:date_may}', '${q:date_june}', '${q:date_july}', '${q:date_august}', '${q:date_september}', '${q:date_october}', '${q:date_november}', '${q:date_december}'][month(ts)] || ' ' || CAST(year(ts) AS VARCHAR) || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(resource, '')) > 300 THEN left(nullif(resource, ''), 300) || '…' ELSE nullif(resource, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), '**' || (CASE result WHEN 'found' THEN '${q:res_found}' WHEN 'not_found' THEN '${q:res_not_found}' WHEN 'partial' THEN '${q:res_partial}' WHEN 'unreadable' THEN '${q:res_unreadable}' END) || '**' || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(repository, '')) > 300 THEN left(nullif(repository, ''), 300) || '…' ELSE nullif(repository, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), regexp_replace(CASE WHEN length(nullif(finding, '')) > 2500 THEN left(nullif(finding, ''), 2500) || '…' ELSE nullif(finding, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '<small>' || nullif(concat_ws(' · ', '${q:log_looked}' || ' ' || regexp_replace(CASE WHEN length(nullif(query, '')) > 300 THEN left(nullif(query, ''), 300) || '…' ELSE nullif(query, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_images}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(image_from, ''), nullif(nullif(image_to, ''), image_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_entries}' || ' ' || regexp_replace(nullif(concat_ws(' – ', nullif(first_entry, ''), nullif(last_entry, '')), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_years}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(date_from, ''), nullif(nullif(date_to, ''), date_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_index}' || ' ' || regexp_replace(nullif(index_letters, ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_reliability}' || ' ' || regexp_replace(CASE WHEN length(nullif(reliability, '')) > 200 THEN left(nullif(reliability, ''), 200) || '…' ELSE nullif(reliability, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '') || '</small>', '*' || regexp_replace(CASE WHEN length(question) > 300 THEN left(question, 300) || '…' ELSE question END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*') AS entry FROM ledger.v_research_log) d) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 0), NULL) AS value, count(*) FILTER (WHERE chunk = 0) AS held FROM q) c WHERE held > 0) f UNION ALL SELECT '${q:diary_empty}' WHERE NOT EXISTS (SELECT 1 FROM ledger.v_research_log)"
-         }
+         },
+         "math": false
         },
         {
          "type": "markdown",
          "content": {
           "query": "WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (\nSELECT row_number() OVER (ORDER BY ts DESC, id DESC) AS i, entry || chr(10) AS part\nFROM (SELECT id, ts, concat_ws(chr(10) || chr(10), '### ' || CAST(day(ts) AS VARCHAR) || '${q:date_day_suffix} ' || ['${q:date_january}', '${q:date_february}', '${q:date_march}', '${q:date_april}', '${q:date_may}', '${q:date_june}', '${q:date_july}', '${q:date_august}', '${q:date_september}', '${q:date_october}', '${q:date_november}', '${q:date_december}'][month(ts)] || ' ' || CAST(year(ts) AS VARCHAR) || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(resource, '')) > 300 THEN left(nullif(resource, ''), 300) || '…' ELSE nullif(resource, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), '**' || (CASE result WHEN 'found' THEN '${q:res_found}' WHEN 'not_found' THEN '${q:res_not_found}' WHEN 'partial' THEN '${q:res_partial}' WHEN 'unreadable' THEN '${q:res_unreadable}' END) || '**' || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(repository, '')) > 300 THEN left(nullif(repository, ''), 300) || '…' ELSE nullif(repository, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), regexp_replace(CASE WHEN length(nullif(finding, '')) > 2500 THEN left(nullif(finding, ''), 2500) || '…' ELSE nullif(finding, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '<small>' || nullif(concat_ws(' · ', '${q:log_looked}' || ' ' || regexp_replace(CASE WHEN length(nullif(query, '')) > 300 THEN left(nullif(query, ''), 300) || '…' ELSE nullif(query, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_images}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(image_from, ''), nullif(nullif(image_to, ''), image_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_entries}' || ' ' || regexp_replace(nullif(concat_ws(' – ', nullif(first_entry, ''), nullif(last_entry, '')), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_years}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(date_from, ''), nullif(nullif(date_to, ''), date_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_index}' || ' ' || regexp_replace(nullif(index_letters, ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_reliability}' || ' ' || regexp_replace(CASE WHEN length(nullif(reliability, '')) > 200 THEN left(nullif(reliability, ''), 200) || '…' ELSE nullif(reliability, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '') || '</small>', '*' || regexp_replace(CASE WHEN length(question) > 300 THEN left(question, 300) || '…' ELSE question END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*') AS entry FROM ledger.v_research_log) d) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 1), NULL) AS value, count(*) FILTER (WHERE chunk = 1) AS held FROM q) c WHERE held > 0"
-         }
+         },
+         "math": false
         },
         {
          "type": "markdown",
          "content": {
           "query": "WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (\nSELECT row_number() OVER (ORDER BY ts DESC, id DESC) AS i, entry || chr(10) AS part\nFROM (SELECT id, ts, concat_ws(chr(10) || chr(10), '### ' || CAST(day(ts) AS VARCHAR) || '${q:date_day_suffix} ' || ['${q:date_january}', '${q:date_february}', '${q:date_march}', '${q:date_april}', '${q:date_may}', '${q:date_june}', '${q:date_july}', '${q:date_august}', '${q:date_september}', '${q:date_october}', '${q:date_november}', '${q:date_december}'][month(ts)] || ' ' || CAST(year(ts) AS VARCHAR) || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(resource, '')) > 300 THEN left(nullif(resource, ''), 300) || '…' ELSE nullif(resource, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), '**' || (CASE result WHEN 'found' THEN '${q:res_found}' WHEN 'not_found' THEN '${q:res_not_found}' WHEN 'partial' THEN '${q:res_partial}' WHEN 'unreadable' THEN '${q:res_unreadable}' END) || '**' || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(repository, '')) > 300 THEN left(nullif(repository, ''), 300) || '…' ELSE nullif(repository, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), regexp_replace(CASE WHEN length(nullif(finding, '')) > 2500 THEN left(nullif(finding, ''), 2500) || '…' ELSE nullif(finding, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '<small>' || nullif(concat_ws(' · ', '${q:log_looked}' || ' ' || regexp_replace(CASE WHEN length(nullif(query, '')) > 300 THEN left(nullif(query, ''), 300) || '…' ELSE nullif(query, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_images}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(image_from, ''), nullif(nullif(image_to, ''), image_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_entries}' || ' ' || regexp_replace(nullif(concat_ws(' – ', nullif(first_entry, ''), nullif(last_entry, '')), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_years}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(date_from, ''), nullif(nullif(date_to, ''), date_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_index}' || ' ' || regexp_replace(nullif(index_letters, ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_reliability}' || ' ' || regexp_replace(CASE WHEN length(nullif(reliability, '')) > 200 THEN left(nullif(reliability, ''), 200) || '…' ELSE nullif(reliability, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '') || '</small>', '*' || regexp_replace(CASE WHEN length(question) > 300 THEN left(question, 300) || '…' ELSE question END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*') AS entry FROM ledger.v_research_log) d) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 2), NULL) AS value, count(*) FILTER (WHERE chunk = 2) AS held FROM q) c WHERE held > 0"
-         }
+         },
+         "math": false
         },
         {
          "type": "markdown",
          "content": {
           "query": "WITH p AS (SELECT i, CASE WHEN length(part) > 7790 THEN left(part, 7790) || '…' ELSE part END AS part FROM (\nSELECT row_number() OVER (ORDER BY ts DESC, id DESC) AS i, entry || chr(10) AS part\nFROM (SELECT id, ts, concat_ws(chr(10) || chr(10), '### ' || CAST(day(ts) AS VARCHAR) || '${q:date_day_suffix} ' || ['${q:date_january}', '${q:date_february}', '${q:date_march}', '${q:date_april}', '${q:date_may}', '${q:date_june}', '${q:date_july}', '${q:date_august}', '${q:date_september}', '${q:date_october}', '${q:date_november}', '${q:date_december}'][month(ts)] || ' ' || CAST(year(ts) AS VARCHAR) || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(resource, '')) > 300 THEN left(nullif(resource, ''), 300) || '…' ELSE nullif(resource, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), '**' || (CASE result WHEN 'found' THEN '${q:res_found}' WHEN 'not_found' THEN '${q:res_not_found}' WHEN 'partial' THEN '${q:res_partial}' WHEN 'unreadable' THEN '${q:res_unreadable}' END) || '**' || coalesce(' · ' || regexp_replace(CASE WHEN length(nullif(repository, '')) > 300 THEN left(nullif(repository, ''), 300) || '…' ELSE nullif(repository, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), ''), regexp_replace(CASE WHEN length(nullif(finding, '')) > 2500 THEN left(nullif(finding, ''), 2500) || '…' ELSE nullif(finding, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '<small>' || nullif(concat_ws(' · ', '${q:log_looked}' || ' ' || regexp_replace(CASE WHEN length(nullif(query, '')) > 300 THEN left(nullif(query, ''), 300) || '…' ELSE nullif(query, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_images}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(image_from, ''), nullif(nullif(image_to, ''), image_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_entries}' || ' ' || regexp_replace(nullif(concat_ws(' – ', nullif(first_entry, ''), nullif(last_entry, '')), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_years}' || ' ' || regexp_replace(nullif(concat_ws('–', nullif(date_from, ''), nullif(nullif(date_to, ''), date_from)), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_index}' || ' ' || regexp_replace(nullif(index_letters, ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '${q:log_reliability}' || ' ' || regexp_replace(CASE WHEN length(nullif(reliability, '')) > 200 THEN left(nullif(reliability, ''), 200) || '…' ELSE nullif(reliability, '') END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '') || '</small>', '*' || regexp_replace(CASE WHEN length(question) > 300 THEN left(question, 300) || '…' ELSE question END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*') AS entry FROM ledger.v_research_log) d) x), q AS (SELECT i, part, CAST((sum(length(part) + 1) OVER (ORDER BY i) - length(part) - 1) // 7800 AS BIGINT) AS chunk FROM p) SELECT value FROM (SELECT concat_ws(chr(10) || chr(10), string_agg(part, chr(10) ORDER BY i) FILTER (WHERE chunk = 3), CASE WHEN count(*) FILTER (WHERE chunk > 3) > 0 THEN '*' || '${q:diary_more}' || '*' END) AS value, count(*) FILTER (WHERE chunk = 3) AS held FROM q) c WHERE held > 0"
-         }
+         },
+         "math": false
         }
        ]
       },
@@ -6956,7 +6968,8 @@
          "type": "markdown",
          "content": {
           "query": "SELECT CASE WHEN length(value) > 16000 THEN left(value, 16000) || '…' ELSE value END AS value FROM (SELECT value FROM (\nSELECT CASE WHEN NOT EXISTS (SELECT 1 FROM ledger.v_record)\n  THEN '${q:records_empty}'\n  ELSE '${q:record_pick}' END AS value\nFROM (SELECT 1) WHERE $record = '') UNION ALL SELECT value FROM (\nSELECT concat_ws(chr(10) || chr(10), '## ' || regexp_replace(coalesce(nullif(persons, ''), source_title, id), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), '**' || '${q:rec_reading}' || '** ' || concat_ws(' · ', (CASE status WHEN 'first' THEN '${q:status_first}' WHEN 'second' THEN '${q:status_second}' WHEN 'agreed' THEN '${q:status_agreed}' END), nullif(concat_ws(', ', regexp_replace(nullif(reader1, ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), regexp_replace(nullif(reader2, ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '')), '**' || '${q:rec_source}' || '** ' || concat_ws(' · ', regexp_replace(source_title, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), regexp_replace(page, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), regexp_replace(nullif(concat_ws(' · ', '${q:rec_volume}' || ' ' || nullif(volume, ''), '${q:rec_folio}' || ' ' || nullif(folio, ''), '${q:rec_image}' || ' ' || nullif(image_no, '')), ''), '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g')), '> ' || replace(regexp_replace(CASE WHEN length(text) > 6000 THEN left(text, 6000) || '…' ELSE text END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), chr(10), '  ' || chr(10) || '> '), '**' || '${q:rec_translation}' || '** ' || chr(10) || chr(10) || '' || replace(regexp_replace(CASE WHEN length(translation) > 6000 THEN left(translation, 6000) || '…' ELSE translation END, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g'), chr(10), '  ' || chr(10) || ''), '*' || regexp_replace(remarks, '([\\\\`*_\\[\\]()!<>#~|])', '\\\\\\1', 'g') || '*', '[' || '${q:rec_open}' || ' ↗' || chr(93) || '(<' || CASE WHEN regexp_full_match(url, 'https?://[^\\s<>]+') THEN url END || '>)') AS value\nFROM ledger.v_record WHERE id = $record)) u"
-         }
+         },
+         "math": false
         },
         {
          "type": "gallery",

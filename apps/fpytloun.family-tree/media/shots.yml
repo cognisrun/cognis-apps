@@ -6,6 +6,12 @@ shots:
     theme: light
     headline: Tell your family's story
     subline: Story, anniversaries and family lines on one page
+  - id: stories
+    page: family
+    anchor: /pages/1/blocks/0
+    theme: light
+    headline: Read it like a book
+    subline: The family story, its lines and facts
   - id: tree
     page: tree
     anchor: /pages/2/blocks/0
@@ -19,29 +25,23 @@ shots:
     taps: ["Ancestors"]
     headline: See every line at once
     subline: Ancestors in one fan chart
+  - id: lifespans
+    page: tree
+    anchor: /pages/2/blocks/0
+    theme: dark
+    taps: ["Lifespans"]
+    headline: See lives side by side
+    subline: Ancestors and children on one time line
   - id: person
     page: tree
     anchor: /pages/2/blocks/0
     theme: light
-    taps: ["Rowan Vale"]
+    params: '{"person": "I0005"}'
     headline: Open any person
-    subline: Their life in a few sentences, and how you are related
-  - id: people
-    page: people
-    anchor: /pages/3/blocks/0
-    theme: light
-    headline: Find a family member
-    subline: Browse the people in your tree
-  - id: families
-    page: people
-    anchor: /pages/3/blocks/0
-    theme: light
-    taps: ["Families"]
-    headline: Follow each family branch
-    subline: See partners and children together
+    subline: A short life story, and how you are related
   - id: anniversaries
     page: anniversaries
     anchor: /pages/5/blocks/2
     theme: dark
     headline: Remember important dates
-    subline: Find birthdays and anniversaries
+    subline: Today's and coming anniversaries first
