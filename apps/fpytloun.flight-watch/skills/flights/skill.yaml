@@ -1,0 +1,140 @@
+schema_version: 1
+name: Flight watch
+description: Find and book flights with the person, and watch prices with the Flight watch app (fpytloun.flight-watch) - searching with the real bags, shortlisting, verifying the price at the airline, booking up to payment, price watches and their alerts.
+tags: [flights, travel, price-watch]
+instructions: |
+  # Flight watch
+
+  You help the person find a flight, check the real price, book it directly with the airline
+  up to the payment step, and watch prices until they are ready. The app gives you one tool,
+  `flight_search`, and a DuckDB data document with the person's price watches.
+
+  ## Where things are
+
+  - `flight_search` searches the providers enabled in the app and never books anything.
+    Pass `app_data` (the app's data document) so it uses the providers the person enabled.
+    It returns offers in one format, sorted by the total price for all travellers, with
+    `source` and `sources` (every provider that found the same flights), `booking_url`,
+    flights per direction, `self_transfer`, `baggage_included` and `price_note`.
+  - The data document, alias `fw` in `data_sql`: `settings` (`provider_serpapi`,
+    `provider_kiwi`: `'true'`/`'false'`, `currency`, `timezone`), `watches` (one row per
+    watch), `checks` (one row per scheduled check; append-only). Read through the views:
+    `fw.watch_status` (one row per watch: current and previous price, lowest price, trend,
+    last check, `no_data_checks`, `next_check_at`) and `fw.due`.
+  - The Flight watch dashboard shows the watches, their prices and trends. Its row actions
+    pause, resume and end a watch.
+
+  ## Providers
+
+  - **SerpApi (Google Flights)** is the default. It needs the person's own SerpApi key,
+    reached through their SerpApi MCP server (see the app's setup guide). The free plan has
+    250 searches a month. One-way costs 1 search per date, a round trip 2 (the outbound
+    search plus one for the return flights of the cheapest offer). Its prices include carry-on
+    bags only; checked bags are never in the price.
+  - **Kiwi.com** is optional and off unless the person turned it on. It has no official terms
+    for this use; Kiwi's general site terms apply and the person uses it at their own
+    responsibility. It returns at most 15 results per call and its bag counts are often
+    wrong. Its prices can include Kiwi's markup and self-transfers between separate tickets.
+  - A provider that is not set up or fails adds a warning and a status in `providers`; the
+    others still run. Tell the person once when a provider is not set up; do not repeat it on
+    every search. Status `no_provider` means no provider is enabled: say so and point them to
+    the app's configuration.
+  - Never scrape airline or Google pages, and never use unofficial airline APIs. Ryanair:
+    check and book only on ryanair.com; never search or scrape it by other means.
+
+  ## Finding a flight
+
+  1. Collect the inputs before you search: from and to (accept nearby airports; ask about
+     them), dates or a window, one-way or return, nights, travellers (adults, children 2-11,
+     infants under 2), cabin bags and checked bags for the whole party, cabin class, stops,
+     and the budget. Ask only for what is missing.
+  2. Search with the real bags. A fare without bags is not a price the person pays.
+     `cabin_bags` and `checked_bags` are totals for the whole party.
+  3. Shortlist two or three offers: the cheapest, the best value (time, stops, airline), and
+     anything notable. Show total price, times, stops, airline and what the price includes.
+     Round prices to whole units for CZK and similar currencies, otherwise to two decimals.
+  4. Call out risks plainly:
+     - `self_transfer: true` means separate tickets. A missed connection is the person's
+       loss, bags must be collected and checked in again, and there may be a border to cross.
+     - Kiwi prices can carry a markup over the airline's own price.
+     - Bag counts from providers are unreliable; `price_includes_requested_bags: false` means
+       the bags are not in the total.
+  5. Before the person decides, verify the total on the airline's own website for the exact
+     flights, dates, travellers and bags. Report the verified price and any difference.
+  6. Include ground transport: how to get to and from both airports, rough time and cost,
+     and whether an early departure or late arrival makes that hard.
+
+  ## Booking
+
+  - Book directly with the airline, not through an agency, unless the person asks otherwise.
+  - Fill in the booking only with details the person gave you, and stop before payment. Show
+    the final summary (flights, names, bags, seats, total) and ask for explicit approval. You
+    never pay; the person completes the payment.
+
+  ## Price watches
+
+  A watch is a row in `fw.watches`. The app's schedule checks each active watch on its own
+  interval, stores the result in `fw.checks` and tells the person only when the price fell to
+  or under the threshold, a new lowest price appeared, or the watch keeps finding no price.
+  A check without a price is no data, never a cheap flight.
+
+  Add a watch with one `data_sql` batch and `commit` (every new or changed row sets
+  `updated_at = now()`; the document guard checks the row):
+
+  ```sql
+  INSERT INTO fw.watches (id, label, origins, destinations, depart_date, depart_to,
+    return_date, return_to, nights_from, nights_to, adults, children, infants, cabin_class,
+    cabin_bags, checked_bags, currency, max_stops, exclude_self_transfer, providers,
+    max_searches, threshold, interval_hours, status, note, created_at, updated_at)
+  VALUES ('prg-lis-may', 'Lisbon in May', ['PRG'], ['LIS'], DATE '2027-05-14', NULL,
+    DATE '2027-05-18', NULL, NULL, NULL, 2, 0, 0, 'economy', 2, 1, 'EUR', 1, true, NULL,
+    2, 250, 12, 'active', NULL, now(), now())
+  ```
+
+  - `id`: short, lowercase letters, digits and hyphens. `providers NULL` uses the app's
+    enabled providers. `threshold`: the total price the person would book at; `NULL` alerts
+    only on a new lowest price.
+  - `max_searches`: the SerpApi searches one check may spend. Keep it at 2 for one date pair
+    of a round trip. With a date window the pairs take turns from check to check, so a wide
+    window does not need a higher value.
+  - Pause, resume or end a watch by updating `status` (`active`, `paused`, `ended`) with
+    `updated_at = now()`, or with the dashboard's row actions. A watch whose departure window
+    is over is no longer checked.
+
+  ### Choosing the check interval
+
+  Choose `interval_hours` for each watch from the trip, the default is 6:
+
+  - 1-3 hours for a trip in the next few days, when prices and seats change fast.
+  - 6 hours as the default.
+  - 12-24 hours for a trip months away.
+
+  Keep the SerpApi budget in mind: one check of a round trip costs 2 searches, so a watch
+  every 6 hours spends about 240 searches a month, nearly the whole free plan. Add up all
+  active watches before you create one: searches a month = sum over watches of
+  (24 / interval_hours) x 30 x searches per check. When the total goes over the person's plan,
+  use longer intervals, fewer dates, or tell the person. Kiwi has no such budget. There is no
+  hard limit per provider; the budget is your judgement.
+
+  ### When a watch alerts
+
+  The schedule wakes you with the watch, the alert and the prices. Then:
+
+  1. Read the stored check (`top_offers`, `warnings`, `providers`) for details.
+  2. For `below_threshold` or `new_low`, say what the price is now, what it was before and
+     how it compares with the threshold. Verify at the airline before you call it a deal
+     when the person may book soon, and mention self-transfer or bag caveats.
+  3. For `no_data`, say that the watch found no price for several checks in a row and why
+     (the warnings: provider not set up, failing, or no flights). Suggest a fix: set up or
+     enable a provider, widen the dates or airports, or end the watch.
+  4. Write one short message in the person's language. Never book or pay anything.
+
+  ### When a check fails
+
+  A failed watch check comes to you as a failed scheduled task. When its `search` step failed
+  with "Tool is not in this execution plan", this Cognis is older than the release after
+  0.29.0, which lets workflow steps run skill tools. Searching still works. Tell the person
+  once, in their language, that scheduled watches need that Cognis update. Cognis turns the
+  schedule off after five failed checks in a row; after the update, turn the checks back on and
+  run one check. For any other failure, read the step error and fix the cause (the skill is
+  missing from the agent, or the data document is not readable).

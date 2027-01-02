@@ -9,6 +9,7 @@ newest version of that app:
 | Car service book | [`fpytloun.car-service-book`](apps/fpytloun.car-service-book) |
 | Coffee brewer | [`fpytloun.coffee-brewer`](apps/fpytloun.coffee-brewer) |
 | Family tree | [`fpytloun.family-tree`](apps/fpytloun.family-tree) |
+| Flight watch | [`fpytloun.flight-watch`](apps/fpytloun.flight-watch) |
 | Year in Pixels | [`fpytloun.year-in-pixels`](apps/fpytloun.year-in-pixels) |
 
 A package is a folder with a `cognis-package.json` manifest, skills, workflows, Rich documents,
