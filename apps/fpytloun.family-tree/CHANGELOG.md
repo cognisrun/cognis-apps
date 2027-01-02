@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.22] - 2027-01-03
+
+### Fixed
+
+- The GEDCOM backup works again for trees whose file is larger than 1 MB. It stopped at that size, and a failed run left an unfinished private draft behind. The backup now saves the whole file in one step, so it works for a tree of any size. Nothing changes in your setup: the same backup document gets the next revision, and an unchanged tree still writes none.
+
 ## [1.0.21] - 2027-01-03
 
 ### Added
