@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "fpytloun.family-tree",
   "name": "Family tree",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "default_language": "en",
   "publisher": "fpytloun",
   "license": "Apache-2.0",
@@ -229,7 +229,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/0/blocks/8/source",
+          "path": "/pages/0/blocks/4/source",
           "value": {
             "$asset": "documents/lines.html",
             "as": "text"
@@ -245,7 +245,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/7/blocks/0/source",
+          "path": "/pages/6/blocks/0/items/4/blocks/0/source",
           "value": {
             "$asset": "documents/news.html",
             "as": "text"
@@ -253,7 +253,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/3/blocks/1/source",
+          "path": "/pages/3/blocks/0/items/1/blocks/0/source",
           "value": {
             "$asset": "documents/families.html",
             "as": "text"
@@ -269,7 +269,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/6/blocks/2/source",
+          "path": "/pages/6/blocks/0/items/3/blocks/2/source",
           "value": {
             "$asset": "documents/quality.html",
             "as": "text"

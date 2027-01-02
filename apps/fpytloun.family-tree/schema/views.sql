@@ -148,6 +148,40 @@ SELECT p.handle, p.gramps_id, p.type, coalesce(nullif(p.title, ''), p.name) AS l
        TRY_CAST(c.lat AS DOUBLE) AS lat, TRY_CAST(c.long AS DOUBLE) AS lon
 FROM place p LEFT JOIN place_coord c ON c.place = p.handle;
 
+-- How a story names a place: name_in with its preposition ("ve Slaném", "in Slaný") as the
+-- agent filled it in place_detail, and the country it lies in today: the agent's value, else
+-- the last part of a title with at least three parts ("Slaný, Kladno, Czechia").
+CREATE OR REPLACE VIEW ft.v_place_wording AS
+SELECT p.handle, p.gramps_id, d.name_in,
+       coalesce(d.country, CASE WHEN len(string_split(p.label, ',')) >= 3
+         THEN nullif(trim(string_split(p.label, ',')[-1]), '') END) AS country
+FROM v_place p LEFT JOIN place_detail d ON d.place = p.handle;
+
+-- Places that are one house of a village or town ("Mossbridge čp. 7", "Cinder Hill 51"):
+-- base is the village name without the house number, house the number, grp_label the label
+-- the places list groups them under. A first title part counts as a house when it ends in
+-- a number after čp./č. p./no./nr./#, or in a plain number when the place type is a house
+-- or a place with the name without the number exists in the same region.
+CREATE OR REPLACE VIEW ft.v_place_house AS
+WITH p AS (
+  SELECT handle, gramps_id, type, label, trim(split_part(label, ',', 1)) AS head,
+         CASE WHEN strpos(label, ',') > 0 THEN substr(label, strpos(label, ',')) ELSE '' END AS rest
+  FROM v_place),
+m AS (
+  SELECT *,
+         nullif(trim(regexp_extract(head, '^(.*?)[\s,]*(čp\.|č\.\s*p\.|no\.|nr\.|#)\s*[0-9]+[a-zA-Z]?$', 1, 'i')), '') AS marker_base,
+         nullif(regexp_extract(head, '^(.*[^0-9\s])\s+[0-9]+[a-zA-Z]?$', 1), '') AS plain_base,
+         regexp_extract(head, '([0-9]+[a-zA-Z]?)$', 1) AS num
+  FROM p),
+b AS (
+  SELECT *, coalesce(marker_base, CASE WHEN lower(coalesce(type, '')) IN ('house', 'building', 'farm', 'address')
+                                        OR lower(plain_base || rest) IN (SELECT lower(head || rest) FROM p)
+                                   THEN plain_base END) AS base
+  FROM m)
+SELECT handle, gramps_id, label, base, CASE WHEN base IS NOT NULL THEN num END AS house,
+       coalesce(base, head) || rest AS grp_label
+FROM b;
+
 CREATE OR REPLACE VIEW ft.v_name AS
 SELECT n.person, n.ord, n.type, coalesce(n.alt = '1', false) AS alternate,
        nullif(n.first, '') AS first, nullif(n.surname, '') AS surname,
@@ -218,7 +252,21 @@ SELECT r.person, r.ref_owner, r.ref_ord, r.via_family, f.gramps_id AS family_gra
        d.date_text, d.sort_key, d.year, d.month, d.day, pl.label AS place_title, e.place, e.description, r.role, r.grp,
        (SELECT count(*) FROM citation_ref c WHERE c.owner = e.handle) AS citation_count,
        -- How sure it is that the event belongs to this person or family.
-       cl.evidence, cl.note AS evidence_note
+       cl.evidence, cl.note AS evidence_note,
+       -- The kind of event for telling a life (person_profile life story): Gramps types folded.
+       CASE WHEN e.type = 'Birth' THEN 'birth'
+            WHEN e.type IN ('Baptism', 'Christening', 'Adult Christening') THEN 'baptism'
+            WHEN e.type = 'Marriage' THEN 'marriage'
+            WHEN e.type IN ('Divorce', 'Divorce Filing', 'Annulment') THEN 'divorce'
+            WHEN e.type IN ('Residence', 'Census') THEN 'residence'
+            WHEN e.type = 'Occupation' THEN 'occupation'
+            WHEN e.type IN ('Education', 'Graduation', 'Degree') THEN 'education'
+            WHEN lower(e.type) = 'military service' THEN 'military'
+            WHEN e.type = 'Emigration' THEN 'emigration'
+            WHEN e.type = 'Immigration' THEN 'immigration'
+            WHEN e.type = 'Death' THEN 'death'
+            WHEN e.type IN ('Burial', 'Cremation') THEN 'burial'
+            ELSE 'other' END AS kind
 FROM refs r JOIN event e ON e.handle = r.event
 LEFT JOIN v_event_type_label l ON l.type = e.type
 LEFT JOIN v_date d ON d.handle = e.handle
@@ -242,7 +290,9 @@ SELECT p.handle AS person,
        arg_min(e.type, (e.death_prio, e.ref_ord)) FILTER (WHERE e.death_prio IS NOT NULL) AS death_type,
        arg_min(e.year, (e.death_prio, e.ref_ord)) FILTER (WHERE e.death_prio IS NOT NULL) AS death_year,
        arg_min(e.place_title, (e.death_prio, e.ref_ord)) FILTER (WHERE e.death_prio IS NOT NULL) AS death_place,
-       count(*) FILTER (WHERE e.death_prio IS NOT NULL) > 0 AS has_death
+       count(*) FILTER (WHERE e.death_prio IS NOT NULL) > 0 AS has_death,
+       arg_min(e.place, (e.birth_prio, e.ref_ord)) FILTER (WHERE e.birth_prio IS NOT NULL) AS birth_place_handle,
+       arg_min(e.place, (e.death_prio, e.ref_ord)) FILTER (WHERE e.death_prio IS NOT NULL) AS death_place_handle
 FROM person p LEFT JOIN e ON e.person = p.handle GROUP BY p.handle;
 
 CREATE OR REPLACE VIEW ft.v_person_media AS
@@ -303,7 +353,8 @@ SELECT p.handle, p.gramps_id, p.gender, p.change, n.first AS given, n.surname, n
        CASE WHEN v.birth_type IN ('Baptism', 'Christening') THEN 'baptized ' || v.birth_text ELSE v.birth_text END
          AS birth,
        CASE WHEN v.death_type IN ('Burial', 'Cremation') THEN 'buried ' || v.death_text ELSE v.death_text END AS death,
-       pv.living, ph.photo, ph.photo_crop, coalesce(ph.photo_count, 0) AS photo_count, pv.living_source
+       pv.living, ph.photo, ph.photo_crop, coalesce(ph.photo_count, 0) AS photo_count, pv.living_source,
+       v.birth_place_handle, v.death_place_handle
 FROM person p
 LEFT JOIN v_name n ON n.person = p.handle AND n.is_primary
 LEFT JOIN v_vital v ON v.person = p.handle
@@ -378,9 +429,12 @@ SELECT p.gramps_id AS id, p.display_name AS name, p.birth, p.death, p.gender, p.
        -- An unreadable or doubtful name (question marks in the source data); the People grid lists them last.
        p.display_name LIKE '%?%' AS name_uncertain,
        -- How sure the person's parentage is.
-       cl.evidence
+       cl.evidence,
+       -- The country of the birth place, for the tree's country colouring.
+       w.country AS origin
 FROM v_person p LEFT JOIN own ON own.child = p.handle AND own.n = 1
-LEFT JOIN claim cl ON cl.kind = 'parent' AND cl.owner = own.family AND cl.target = own.child;
+LEFT JOIN claim cl ON cl.kind = 'parent' AND cl.owner = own.family AND cl.target = own.child
+LEFT JOIN v_place_wording w ON w.handle = p.birth_place_handle;
 
 CREATE OR REPLACE VIEW ft.v_tree_parent AS
 SELECT DISTINCT c.gramps_id AS child, p.gramps_id AS parent,
@@ -429,16 +483,68 @@ FROM v_place pl LEFT JOIN event e ON e.place = pl.handle
 LEFT JOIN v_person_event ve ON ve.event = e.handle
 GROUP BY ALL;
 
--- Recurring days: births, marriages and deaths with an exact day and month.
+-- Recurring days: births, marriages and deaths with an exact day and month. Rows fit the
+-- calendar block: one row per event (id), the original date repeats yearly. An event of
+-- several people (twins sharing one birth record) names them all and links the first. A
+-- family event names the couple and links the father (or the mother). Reads base tables
+-- and v_privacy only: the person views parse every date and cost too much memory here.
 CREATE OR REPLACE VIEW ft.v_anniversary AS
--- Rows fit the calendar block: the original date repeats yearly.
-SELECT DISTINCT ve.gramps_id AS id, make_date(ve.year, ve.month, ve.day) AS date,
-       CASE WHEN ve.is_family THEN coalesce(f.father, '?') || ' & ' || coalesce(f.mother, '?')
-            ELSE p.display_name END AS title,
-       lower(ve.type) AS category, ve.place_title AS detail, p.gramps_id AS person, p.living
-FROM v_person_event ve JOIN v_person p ON p.handle = ve.person LEFT JOIN v_family f ON f.handle = ve.via_family
-WHERE ve.type IN ('Birth', 'Marriage', 'Death') AND ve.month IS NOT NULL AND ve.day IS NOT NULL AND ve.year > 0
-  AND (NOT ve.is_family OR p.handle = (SELECT coalesce(fa.father, fa.mother) FROM family fa WHERE fa.handle = ve.via_family));
+WITH ev AS (
+  SELECT e.handle, e.gramps_id, lower(e.type) AS category, e.place,
+         TRY_CAST(lpad(split_part(e.date_val, '-', 1), 4, '0') || '-' || split_part(e.date_val, '-', 2) || '-'
+                  || split_part(e.date_val, '-', 3) AS DATE) AS date
+  FROM event e
+  WHERE e.type IN ('Birth', 'Marriage', 'Death') AND e.date_kind = 'val'
+    AND regexp_full_match(coalesce(e.date_val, ''), '0*[1-9][0-9]{0,3}-[0-9]{2}-[0-9]{2}')),
+nm AS (
+  SELECT n.person,
+         arg_min(coalesce(nullif(concat_ws(' ', nullif(n.title, ''), nullif(n.first, ''), nullif(n.surname, ''),
+                                           nullif(n.suffix, '')), ''), '${q:person_unknown}'), n.ord) AS name
+  FROM person_name n GROUP BY n.person),
+lv AS MATERIALIZED (SELECT person, living FROM v_privacy),
+own AS (
+  SELECT ev.gramps_id AS id, any_value(ev.date) AS date, any_value(ev.category) AS category,
+         any_value(ev.place) AS place,
+         string_agg(coalesce(nm.name, '${q:person_unknown}'), ' & ' ORDER BY p.gramps_id) AS title,
+         min(p.gramps_id) AS person, bool_or(pv.living) AS living
+  FROM ev JOIN event_ref er ON er.event = ev.handle AND coalesce(er.role, 'Primary') = 'Primary'
+  JOIN person p ON p.handle = er.owner LEFT JOIN nm ON nm.person = p.handle
+  LEFT JOIN lv pv ON pv.person = p.handle
+  GROUP BY ev.gramps_id),
+fam AS (
+  SELECT ev.gramps_id AS id, any_value(ev.date) AS date, any_value(ev.category) AS category,
+         any_value(ev.place) AS place,
+         any_value(coalesce(fn.name, '?') || ' & ' || coalesce(mn.name, '?')) AS title,
+         any_value(coalesce(fp.gramps_id, mp.gramps_id)) AS person,
+         any_value(coalesce(fv.living, false) OR coalesce(mv.living, false)) AS living
+  FROM ev JOIN event_ref er ON er.event = ev.handle JOIN family f ON f.handle = er.owner
+  LEFT JOIN person fp ON fp.handle = f.father LEFT JOIN nm fn ON fn.person = f.father
+  LEFT JOIN lv fv ON fv.person = f.father
+  LEFT JOIN person mp ON mp.handle = f.mother LEFT JOIN nm mn ON mn.person = f.mother
+  LEFT JOIN lv mv ON mv.person = f.mother
+  WHERE coalesce(fp.gramps_id, mp.gramps_id) IS NOT NULL
+  GROUP BY ev.gramps_id)
+SELECT x.id, x.date, x.title, x.category, pl.label AS detail, x.person, x.living
+FROM (SELECT * FROM own WHERE id NOT IN (SELECT id FROM fam) UNION ALL SELECT * FROM fam) x
+LEFT JOIN v_place pl ON pl.handle = x.place
+WHERE x.date IS NOT NULL;
+
+-- Direct links between people by readable ID, from base tables only: relation is what other
+-- is to person (parent, child, partner, sibling). The calendar's circle filter and the
+-- profile's relationship path read it.
+CREATE OR REPLACE VIEW ft.v_kin AS
+WITH pc AS (
+  SELECT c.child, f.father AS parent FROM child_ref c JOIN family f ON f.handle = c.family WHERE f.father IS NOT NULL
+  UNION ALL
+  SELECT c.child, f.mother FROM child_ref c JOIN family f ON f.handle = c.family WHERE f.mother IS NOT NULL),
+pairs AS (
+  SELECT child AS a, parent AS b, 'parent' AS relation FROM pc
+  UNION ALL SELECT parent, child, 'child' FROM pc
+  UNION ALL SELECT father, mother, 'partner' FROM family WHERE father IS NOT NULL AND mother IS NOT NULL
+  UNION ALL SELECT mother, father, 'partner' FROM family WHERE father IS NOT NULL AND mother IS NOT NULL
+  UNION ALL SELECT x.child, y.child, 'sibling' FROM pc x JOIN pc y ON y.parent = x.parent AND y.child <> x.child)
+SELECT DISTINCT pa.gramps_id AS person, pb.gramps_id AS other, pairs.relation
+FROM pairs JOIN person pa ON pa.handle = pairs.a JOIN person pb ON pb.handle = pairs.b;
 
 -- What changed and to whom: one row per record and the person it belongs to, with the record's
 -- change time (Unix seconds; every app action and import sets it). Events, notes and sources

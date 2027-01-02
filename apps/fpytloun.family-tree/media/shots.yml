@@ -1,5 +1,11 @@
 accent: "#2f6b4a"
 shots:
+  - id: home
+    page: home
+    anchor: /pages/0/blocks/0
+    theme: light
+    headline: Tell your family's story
+    subline: Story, anniversaries and family lines on one page
   - id: tree
     page: tree
     anchor: /pages/2/blocks/0
@@ -19,7 +25,7 @@ shots:
     theme: light
     taps: ["Rowan Vale"]
     headline: Open any person
-    subline: Facts and family links, one tap away
+    subline: Their life in a few sentences, and how you are related
   - id: people
     page: people
     anchor: /pages/3/blocks/0
@@ -27,14 +33,15 @@ shots:
     headline: Find a family member
     subline: Browse the people in your tree
   - id: families
-    page: people-families
-    anchor: /pages/3/blocks/1
+    page: people
+    anchor: /pages/3/blocks/0
     theme: light
+    taps: ["Families"]
     headline: Follow each family branch
     subline: See partners and children together
   - id: anniversaries
     page: anniversaries
-    anchor: /pages/5/blocks/1
+    anchor: /pages/5/blocks/2
     theme: dark
     headline: Remember important dates
     subline: Find birthdays and anniversaries

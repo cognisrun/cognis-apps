@@ -34,15 +34,20 @@ Do this with the first few people, before you add more.
 ## The story and sharing
 
 The app opens on Home, which tells the family's story to relatives. It fills from the tree:
-family lines and the fan chart need ancestors, the map needs places with coordinates.
+the summary and family lines need ancestors, the anniversaries exact dates, the map places
+with coordinates.
+
+- After an import, and when you add places, fill `place_detail` as the Family tree skill
+  describes: profiles then say "born in Slaný" in the right form, and the tree can colour
+  people by country. Start with birth places.
 
 - Offer a first family story once the grandparents are in. Draft it from facts in the tree,
   show it to them, and save it (`add_story`) only when they approve the text.
 - The heading uses the home person's surname. Set `family_name` in `meta` only if they want
   another one.
-- Before they share the dashboard, tell them that Home and Family story show living people
-  by name only, while the other pages show everything. Check Data quality for what is kept
-  off the story pages.
+- Before they share the dashboard, tell them that Home and Stories show living people by
+  name only, while the other pages show everything. Check Research, Data quality for what is
+  kept off the story pages.
 
 ## Optional backup
 

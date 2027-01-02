@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.0.23] - 2027-01-03
+
+### Changed
+
+- The app reads like a family book. Seven pages replace eight: Home, Stories, Tree, People, Places, Anniversaries and Research. Home opens with the beginning of the family story, one sentence on how many ancestors you know and how many are documented, the coming anniversaries, the family lines as short story cards and the map. Stories has the family story, the lines told as chapters with their people, and interesting facts as short stories. People has tabs for people, families and photos. Research collects what you are still looking for, register records, generations, data quality and what's new.
+- A profile opens with a few sentences about the person's life and a line that says how you are related to them, worked out from "This is me" or from the person the tree centres on.
+- The tree offers four views: the card tree, the ancestor fan, the descendant fan and lifespans on a time line. The fan can colour people by the country they were born in.
+- The list of places shows the house numbers of a village under the village. Tap a number to show that house on the map.
+- The Anniversaries page starts with today's and the coming anniversaries. Home lists the anniversaries of people who are no longer living.
+- Your agent can note how a place is named in a sentence ("ve Slaném") and which country it lies in today. Profiles and the tree use it.
+
+### Fixed
+
+- The Anniversaries page works for large trees. It ran out of memory at about a thousand people, and twins born at the same registered event showed up twice.
+- A profile no longer shows the Gramps ID as a fact, nor Gramps' own notes about records it could not import.
+- Texts no longer address the reader informally where that reads oddly in print.
+
+### Upgrade
+
+- Needs Cognis 0.29.0 or later. Configure the app after the update: your tree keeps all its data, and the app adds one empty table for place names. Data quality and What's new are now tabs of Research.
+
 ## [1.0.22] - 2027-01-03
 
 ### Fixed

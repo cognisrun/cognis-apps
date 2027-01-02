@@ -56,3 +56,7 @@ CREATE TABLE research_log (handle VARCHAR NOT NULL, gramps_id VARCHAR NOT NULL,
 CREATE TABLE place_period (place VARCHAR NOT NULL, ord INTEGER NOT NULL,
   from_year INTEGER, to_year INTEGER, name VARCHAR NOT NULL, parish VARCHAR, parish_place VARCHAR,
   archive VARCHAR, note VARCHAR);
+-- What the agent knows about a place's wording (added in app 1.0.23): name_in is the place
+-- with its preposition in the tree's language ("ve Slaném", "in Slaný"), country the country
+-- it lies in today. Profiles tell a life with name_in; the tree shows the country of birth.
+CREATE TABLE place_detail (place VARCHAR NOT NULL, name_in VARCHAR, country VARCHAR);
