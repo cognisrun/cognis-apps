@@ -1,0 +1,172 @@
+{
+  "workflow_id": "flight-watch-check",
+  "name": "Flight price watch",
+  "description": "Checks the next due flight price watch with the Flight watch search tool and stores the result. Silent with no LLM unless the price fell to or under the threshold, a new lowest price appeared, or the watch keeps returning no data. Vars: data (artifact ID), alerts (agent or notice).",
+  "tags": ["flight-watch", "llm-gated"],
+  "interaction": {
+    "mode": "none"
+  },
+  "steps": [
+    {
+      "name": "due",
+      "type": "tool_call",
+      "tool_call": {
+        "tool": "data_sql",
+        "allow_side_effects": true,
+        "args": {
+          "sources": {
+            "fw": "{{ vars.data }}"
+          },
+          "sql": "SELECT 0 AS due_count"
+        },
+        "outputs": {
+          "due_count": "{{ result.value.rows[0].due_count }}",
+          "rotation": "{{ result.value.rows[0].rotation }}",
+          "next_wake_at": "{{ result.value.rows[0].next_wake_at }}",
+          "watch": "{{ result.value.rows[0] }}",
+          "watch_id": "{{ result.value.rows[0].id or '' }}"
+        },
+        "fail_on_error": true
+      }
+    },
+    {
+      "name": "has_due",
+      "type": "condition",
+      "condition": {
+        "if": "{{ steps.due.outputs.due_count > 0 }}",
+        "then": "search",
+        "else": "idle"
+      }
+    },
+    {
+      "name": "idle",
+      "type": "complete",
+      "complete": {
+        "status": "completed",
+        "summary": "No flight watch is due.",
+        "outputs": {},
+        "notification": {
+          "mode": "silent",
+          "reason": "nothing due"
+        }
+      }
+    },
+    {
+      "name": "search",
+      "type": "tool_call",
+      "tool_call": {
+        "tool": "skill_pkg_fpytloun_flight-watch_flights__flight_search",
+        "args": {
+          "watch": "{{ steps.due.outputs.watch }}",
+          "app_data": "{{ vars.data }}",
+          "rotation": "{{ steps.due.outputs.rotation }}"
+        },
+        "outputs": {
+          "record": "{{ result.value.record }}",
+          "searched_at": "{{ result.value.searched_at }}"
+        },
+        "timeout_seconds": 600,
+        "fail_on_error": true
+      }
+    },
+    {
+      "name": "record",
+      "type": "tool_call",
+      "tool_call": {
+        "tool": "data_sql",
+        "allow_side_effects": true,
+        "args": {
+          "sources": {
+            "fw": "{{ vars.data }}"
+          },
+          "params": {
+            "watch": "{{ steps.due.outputs.watch_id }}",
+            "searched_at": "{{ steps.search.outputs.searched_at }}",
+            "status": "{{ steps.search.outputs.record.status }}",
+            "price": "{{ steps.search.outputs.record.cheapest_price }}",
+            "cheapest_id": "{{ steps.search.outputs.record.cheapest_id or '' }}",
+            "currency": "{{ steps.search.outputs.record.currency }}",
+            "offers_total": "{{ steps.search.outputs.record.offers_total }}",
+            "queries_run": "{{ steps.search.outputs.record.queries_run }}",
+            "providers": "{{ steps.search.outputs.record.providers }}",
+            "warnings": "{{ steps.search.outputs.record.warnings }}",
+            "top_offers": "{{ steps.search.outputs.record.top_offers }}"
+          },
+          "sql": ["SELECT 1", "SELECT 1"],
+          "commit": "flight watch: check"
+        },
+        "outputs": {
+          "alert": "{{ result.value.rows[0].alert }}",
+          "label": "{{ result.value.rows[0].label }}",
+          "route": "{{ result.value.rows[0].route }}",
+          "price": "{{ result.value.rows[0].price }}",
+          "currency": "{{ result.value.rows[0].currency }}",
+          "threshold": "{{ result.value.rows[0].threshold }}",
+          "offer": "{{ result.value.rows[0].offer }}",
+          "previous_price": "{{ result.value.rows[0].previous_price }}",
+          "lowest_price": "{{ result.value.rows[0].lowest_price }}",
+          "no_data_checks": "{{ result.value.rows[0].no_data_checks }}"
+        },
+        "fail_on_error": true
+      }
+    },
+    {
+      "name": "has_alert",
+      "type": "condition",
+      "condition": {
+        "if": "{{ steps.record.outputs.alert != '' }}",
+        "then": "how",
+        "else": "quiet"
+      }
+    },
+    {
+      "name": "quiet",
+      "type": "complete",
+      "complete": {
+        "status": "completed",
+        "summary": "Flight watch checked; nothing to report.",
+        "outputs": {},
+        "notification": {
+          "mode": "silent",
+          "reason": "no price change worth telling"
+        }
+      }
+    },
+    {
+      "name": "how",
+      "type": "condition",
+      "condition": {
+        "if": "{{ vars.alerts == 'notice' }}",
+        "then": "notice",
+        "else": "tell"
+      }
+    },
+    {
+      "name": "notice",
+      "type": "complete",
+      "complete": {
+        "status": "completed",
+        "summary": "Flight watch: {{ steps.record.outputs.label }}",
+        "content": "{{ steps.record.outputs.route }}: {{ steps.record.outputs.price }} {{ steps.record.outputs.currency }}",
+        "outputs": {
+          "alert": "{{ steps.record.outputs.alert }}"
+        },
+        "notification": {
+          "mode": "direct"
+        }
+      }
+    },
+    {
+      "name": "tell",
+      "type": "run",
+      "objective": "Tell the person about the flight price change their watch found.",
+      "prompt": "Load the Flight watch skill and follow its section \"When a watch alerts\".",
+      "completion": {
+        "evaluate": false,
+        "max_attempts": 1,
+        "on_exhausted": "fail"
+      },
+      "require_deliverable": false
+    }
+  ]
+}

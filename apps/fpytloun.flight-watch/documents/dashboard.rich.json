@@ -1,0 +1,236 @@
+{
+  "type": "dashboard",
+  "title": "${t:title}",
+  "timezone": "UTC",
+  "number_format": {
+    "locale": "${t:locale}"
+  },
+  "metadata": {
+    "viewer_identity": {
+      "label": "${t:title}",
+      "icon": {
+        "ref": "pkg:icon",
+        "alt": "${t:title}"
+      },
+      "accent": "blue"
+    }
+  },
+  "data_sources": {
+    "fw": {
+      "artifact": "art_00000000000000000000000000000000"
+    }
+  },
+  "actions": {
+    "pause_watch": {
+      "label": "${t:act_pause}",
+      "inputs": {
+        "watch": {"type": "text", "label": "${t:in_watch}", "max_length": 40, "required": true}
+      },
+      "workflow": {
+        "steps": [
+          {
+            "name": "save",
+            "type": "tool_call",
+            "tool_call": {
+              "tool": "data_sql",
+              "allow_side_effects": true,
+              "args": {
+                "sources": {"fw": "${data}"},
+                "params": {"watch": "{{ inputs.watch }}"},
+                "sql": [
+                  "SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM fw.watches WHERE id = $watch AND status = 'active') THEN error('${q:error_not_active}') END",
+                  "UPDATE fw.watches SET status = 'paused', updated_at = now() WHERE id = $watch"
+                ],
+                "commit": "flight watch: pause"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "resume_watch": {
+      "label": "${t:act_resume}",
+      "inputs": {
+        "watch": {"type": "text", "label": "${t:in_watch}", "max_length": 40, "required": true}
+      },
+      "workflow": {
+        "steps": [
+          {
+            "name": "save",
+            "type": "tool_call",
+            "tool_call": {
+              "tool": "data_sql",
+              "allow_side_effects": true,
+              "args": {
+                "sources": {"fw": "${data}"},
+                "params": {"watch": "{{ inputs.watch }}"},
+                "sql": [
+                  "SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM fw.watches WHERE id = $watch AND status = 'paused') THEN error('${q:error_not_paused}') END",
+                  "UPDATE fw.watches SET status = 'active', updated_at = now() WHERE id = $watch"
+                ],
+                "commit": "flight watch: resume"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "end_watch": {
+      "label": "${t:act_end}",
+      "inputs": {
+        "watch": {"type": "text", "label": "${t:in_watch}", "max_length": 40, "required": true}
+      },
+      "workflow": {
+        "steps": [
+          {
+            "name": "save",
+            "type": "tool_call",
+            "tool_call": {
+              "tool": "data_sql",
+              "allow_side_effects": true,
+              "args": {
+                "sources": {"fw": "${data}"},
+                "params": {"watch": "{{ inputs.watch }}"},
+                "sql": [
+                  "SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM fw.watches WHERE id = $watch AND status <> 'ended') THEN error('${q:error_watch}') END",
+                  "UPDATE fw.watches SET status = 'ended', updated_at = now() WHERE id = $watch"
+                ],
+                "commit": "flight watch: end"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "watches",
+      "title": "${t:page_watches}",
+      "blocks": [
+        {
+          "type": "hero",
+          "title": "${t:title}",
+          "dek": {
+            "query": "SELECT CASE WHEN (SELECT count(*) FROM fw.watches WHERE status = 'active') = 0 THEN '${q:dek_empty}' WHEN (SELECT count(*) FROM fw.watch_status WHERE status = 'active' AND below_threshold) > 0 THEN '${q:dek_below}' ELSE '${q:dek_watching}' END AS value"
+          }
+        },
+        {
+          "type": "grid",
+          "blocks": [
+            {
+              "type": "metric",
+              "label": "${t:m_active}",
+              "value": {
+                "query": "SELECT CAST(count(*) AS VARCHAR) AS value FROM fw.watch_status WHERE status = 'active' AND NOT past"
+              }
+            },
+            {
+              "type": "metric",
+              "label": "${t:m_below}",
+              "value": {
+                "query": "SELECT CAST(count(*) AS VARCHAR) AS value FROM fw.watch_status WHERE status = 'active' AND below_threshold"
+              }
+            },
+            {
+              "type": "metric",
+              "label": "${t:m_last_check}",
+              "value": {
+                "query": "SELECT coalesce(strftime(timezone((SELECT timezone FROM fw.cfg), max(checked_at)), '%d.%m. %H:%M'), '—') AS value FROM fw.checks"
+              }
+            },
+            {
+              "type": "metric",
+              "label": "${t:m_providers}",
+              "value": {
+                "query": "SELECT coalesce(nullif(array_to_string(list_transform(providers, p -> CASE p WHEN 'serpapi' THEN 'SerpApi' WHEN 'kiwi' THEN 'Kiwi.com' ELSE p END), ', '), ''), '${q:none}') AS value FROM fw.cfg"
+              }
+            }
+          ]
+        },
+        {
+          "type": "data_table",
+          "title": "${t:t_watches}",
+          "row_key": "id",
+          "rows": {
+            "query": "SELECT id, label, route, CASE WHEN return_date IS NOT NULL THEN strftime(depart_date, '%d.%m.') || coalesce('–' || strftime(depart_to, '%d.%m.'), '') || ' → ' || strftime(return_date, '%d.%m.') || coalesce('–' || strftime(return_to, '%d.%m.'), '') WHEN nights_from IS NOT NULL THEN strftime(depart_date, '%d.%m.') || coalesce('–' || strftime(depart_to, '%d.%m.'), '') || ', ' || nights_from || CASE WHEN nights_to > nights_from THEN '–' || nights_to ELSE '' END || ' ${q:nights}' ELSE strftime(depart_date, '%d.%m.') || coalesce('–' || strftime(depart_to, '%d.%m.'), '') END AS dates, CASE WHEN current_price IS NULL THEN '—' ELSE replace(format('{:,.0f}', current_price), ',', CASE WHEN '${q:locale}' = 'cs-CZ' THEN ' ' ELSE ',' END) || ' ' || currency END AS price, CASE trend WHEN 'down' THEN '↓' WHEN 'up' THEN '↑' WHEN 'same' THEN '→' ELSE '' END AS trend, CASE WHEN threshold IS NULL THEN '—' ELSE replace(format('{:,.0f}', threshold), ',', CASE WHEN '${q:locale}' = 'cs-CZ' THEN ' ' ELSE ',' END) || ' ' || currency END AS threshold, CASE WHEN past THEN '${q:st_past}' WHEN status = 'paused' THEN '${q:st_paused}' WHEN status = 'ended' THEN '${q:st_ended}' WHEN no_data_checks >= 3 THEN '${q:st_no_data}' WHEN below_threshold THEN '${q:st_below}' ELSE '${q:st_active}' END AS state, coalesce(strftime(timezone((SELECT timezone FROM fw.cfg), last_checked_at), '%d.%m. %H:%M'), '${q:never}') AS checked, '${q:every} ' || interval_hours || ' h' AS every, status = 'active' AS can_pause, status = 'paused' AS can_resume, status <> 'ended' AS can_end FROM fw.watch_status ORDER BY status = 'ended', past, depart_date, id"
+          },
+          "columns": [
+            {"key": "label", "label": "${t:c_trip}", "priority": 1, "wrap": true},
+            {"key": "route", "label": "${t:c_route}", "priority": 1},
+            {"key": "dates", "label": "${t:c_dates}", "priority": 2},
+            {"key": "price", "label": "${t:c_price}", "priority": 1},
+            {"key": "trend", "label": "${t:c_trend}", "priority": 1},
+            {"key": "threshold", "label": "${t:c_threshold}", "priority": 3},
+            {"key": "state", "label": "${t:c_state}", "priority": 2},
+            {"key": "checked", "label": "${t:c_checked}", "priority": 2},
+            {"key": "every", "label": "${t:c_every}", "priority": 3}
+          ],
+          "row_actions": [
+            {
+              "run": "pause_watch",
+              "label": "${t:act_pause}",
+              "icon": "clock",
+              "inputs": {"watch": "id"},
+              "when": {"column": "can_pause", "equals": true}
+            },
+            {
+              "run": "resume_watch",
+              "label": "${t:act_resume}",
+              "icon": "play",
+              "inputs": {"watch": "id"},
+              "when": {"column": "can_resume", "equals": true}
+            },
+            {
+              "run": "end_watch",
+              "label": "${t:act_end}",
+              "icon": "archive",
+              "inputs": {"watch": "id"},
+              "when": {"column": "can_end", "equals": true}
+            }
+          ],
+          "empty": {
+            "title": "${t:empty_title}",
+            "body": "${t:empty_body}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "title": "${t:page_history}",
+      "blocks": [
+        {
+          "type": "chart",
+          "spec_version": "cognis.chart.v1",
+          "chart_type": "line",
+          "title": "${t:ch_history}",
+          "y_axis": {"decimals": 0},
+          "series": {
+            "query": "SELECT strftime(c.checked_at AT TIME ZONE 'UTC', '%Y-%m-%dT%H:%M:%S') AS x, c.cheapest_price AS y, w.label AS series FROM fw.checks c JOIN fw.watches w ON w.id = c.watch WHERE c.cheapest_price IS NOT NULL AND w.status <> 'ended' AND c.checked_at > now() - INTERVAL 60 DAY ORDER BY c.checked_at"
+          }
+        },
+        {
+          "type": "data_table",
+          "title": "${t:t_checks}",
+          "row_key": "id",
+          "rows": {
+            "query": "SELECT c.id, strftime(timezone((SELECT timezone FROM fw.cfg), c.checked_at), '%d.%m. %H:%M') AS checked, w.label, CASE WHEN c.cheapest_price IS NULL THEN '—' ELSE replace(format('{:,.0f}', c.cheapest_price), ',', CASE WHEN '${q:locale}' = 'cs-CZ' THEN ' ' ELSE ',' END) || ' ' || coalesce(c.currency, w.currency) END AS price, CASE c.status WHEN 'ok' THEN '${q:cs_ok}' WHEN 'no_offers' THEN '${q:cs_no_offers}' WHEN 'no_provider' THEN '${q:cs_no_provider}' ELSE '${q:cs_failed}' END AS result, CASE c.alert WHEN 'below_threshold' THEN '${q:al_below}' WHEN 'new_low' THEN '${q:al_new_low}' WHEN 'no_data' THEN '${q:al_no_data}' ELSE '' END AS alert, coalesce(c.cheapest_id, '') AS offer FROM fw.checks c JOIN fw.watches w ON w.id = c.watch ORDER BY c.checked_at DESC LIMIT 100"
+          },
+          "columns": [
+            {"key": "checked", "label": "${t:c_checked}", "priority": 1},
+            {"key": "label", "label": "${t:c_trip}", "priority": 1, "wrap": true},
+            {"key": "price", "label": "${t:c_price}", "priority": 1},
+            {"key": "result", "label": "${t:c_result}", "priority": 2},
+            {"key": "alert", "label": "${t:c_alert}", "priority": 2},
+            {"key": "offer", "label": "${t:c_offer}", "priority": 3, "wrap": true}
+          ],
+          "empty": {
+            "title": "${t:empty_checks_title}",
+            "body": "${t:empty_checks_body}"
+          }
+        }
+      ]
+    }
+  ]
+}
