@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "fpytloun.flight-watch",
   "name": "Flight watch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "fpytloun",
   "license": "Apache-2.0",
   "summary": "Flight search and price watches: your agent finds flights with the real bags and tells you when a price drops.",
@@ -11,17 +11,51 @@
   "store": {
     "tagline": "Find flights with your agent and get told when the price drops.",
     "category": "productivity",
-    "keywords": ["flights", "travel", "price watch", "airfare", "google flights", "kiwi"],
+    "keywords": [
+      "flights",
+      "travel",
+      "price watch",
+      "airfare",
+      "google flights",
+      "kiwi"
+    ],
     "icon": "media/icon.svg",
-    "source": "https://github.com/cognisrun/cognis-apps/tree/main/apps/fpytloun.flight-watch"
+    "source": "https://github.com/cognisrun/cognis-apps/tree/main/apps/fpytloun.flight-watch",
+    "banner": "media/store-banner.webp",
+    "screenshots": [
+      {
+        "src": "media/panel-watches.webp",
+        "caption": "Watch flight prices. Your agent checks them and tells you what changed."
+      },
+      {
+        "src": "media/panel-history.webp",
+        "caption": "Follow the price. Each check adds a point to the history."
+      },
+      {
+        "src": "media/panel-checks.webp",
+        "caption": "See what each check found. Prices, empty answers and alerts in one list."
+      },
+      {
+        "src": "media/desktop.webp",
+        "caption": "Desktop view of Flight watch"
+      }
+    ]
   },
   "requires_cognis": "0.29.0",
-  "skills": ["flights"],
+  "skills": [
+    "flights"
+  ],
   "images": [
-    {"name": "icon", "path": "images/icon.svg", "alt": "Flight watch"}
+    {
+      "name": "icon",
+      "path": "images/icon.svg",
+      "alt": "Flight watch"
+    }
   ],
   "app": {
-    "icon": {"image": "icon"},
+    "icon": {
+      "image": "icon"
+    },
     "accent": "blue",
     "category": "productivity",
     "entry": "dashboard"
@@ -30,7 +64,10 @@
   "config_schema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["agent_id", "timezone"],
+    "required": [
+      "agent_id",
+      "timezone"
+    ],
     "properties": {
       "agent_id": {
         "type": "string",
@@ -69,13 +106,19 @@
             "default": false
           }
         },
-        "default": {"serpapi": true, "kiwi": false}
+        "default": {
+          "serpapi": true,
+          "kiwi": false
+        }
       },
       "alerts": {
         "type": "string",
         "title": "When a price drops",
         "description": "agent: your agent checks the offer and writes to you. notice: a short notice with no agent turn.",
-        "enum": ["agent", "notice"],
+        "enum": [
+          "agent",
+          "notice"
+        ],
         "default": "agent"
       },
       "checks": {
@@ -83,7 +126,9 @@
         "title": "Price checks",
         "description": "How often the app looks for due watches. Each watch has its own interval, 6 hours unless your agent chose another.",
         "additionalProperties": false,
-        "required": ["enabled"],
+        "required": [
+          "enabled"
+        ],
         "properties": {
           "cron": {
             "type": "string",
@@ -97,7 +142,10 @@
             "default": true
           }
         },
-        "default": {"cron": "0 * * * *", "enabled": true}
+        "default": {
+          "cron": "0 * * * *",
+          "enabled": true
+        }
       }
     }
   },
@@ -107,52 +155,99 @@
       "kind": "duckdb_artifact",
       "title": "Flight watch data",
       "alias": "fw",
-      "create_sql": [{"$asset": "schema/schema.sql"}],
-      "meta": {"table": "meta", "key_column": "key", "value_column": "value"},
+      "create_sql": [
+        {
+          "$asset": "schema/schema.sql"
+        }
+      ],
+      "meta": {
+        "table": "meta",
+        "key_column": "key",
+        "value_column": "value"
+      },
       "version": {
         "key": "schema_version",
         "value": "1",
         "message": "This data uses a different format. Ask your agent to update it before setting up the app."
       },
       "maintain": [
-        {"name": "guard", "sql": {"$asset": "schema/guard.sql"}, "digest_row": "guard_digest"},
-        {"name": "views", "sql": {"$asset": "schema/views.sql"}, "digest_row": "views_digest"}
+        {
+          "name": "guard",
+          "sql": {
+            "$asset": "schema/guard.sql"
+          },
+          "digest_row": "guard_digest"
+        },
+        {
+          "name": "views",
+          "sql": {
+            "$asset": "schema/views.sql"
+          },
+          "digest_row": "views_digest"
+        }
       ]
     },
     {
       "key": "grant",
       "kind": "artifact_grant",
-      "artifact": {"$eval": "res.data.id"},
-      "agent_id": {"$eval": "config.agent_id"},
+      "artifact": {
+        "$eval": "res.data.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
       "permission": "write"
     },
     {
       "key": "settings",
       "kind": "duckdb_rows",
-      "artifact": {"$eval": "res.data.id"},
+      "artifact": {
+        "$eval": "res.data.id"
+      },
       "alias": "fw",
       "table": "settings",
       "key_column": "key",
       "value_column": "value",
       "rows": {
-        "timezone": {"$eval": "config.timezone"},
-        "currency": {"$eval": "config.currency"},
-        "provider_serpapi": {"$eval": "'true' if config.providers.serpapi else 'false'"},
-        "provider_kiwi": {"$eval": "'true' if config.providers.kiwi else 'false'"}
+        "timezone": {
+          "$eval": "config.timezone"
+        },
+        "currency": {
+          "$eval": "config.currency"
+        },
+        "provider_serpapi": {
+          "$eval": "'true' if config.providers.serpapi else 'false'"
+        },
+        "provider_kiwi": {
+          "$eval": "'true' if config.providers.kiwi else 'false'"
+        }
       }
     },
     {
       "key": "workflow.check",
       "kind": "workflow",
-      "workflow_id": {"$text": "flight-watch-check-{{ res.data.id[4:16] }}"},
-      "definition": {"$asset": "workflows/watch-check.json", "as": "json"},
+      "workflow_id": {
+        "$text": "flight-watch-check-{{ res.data.id[4:16] }}"
+      },
+      "definition": {
+        "$asset": "workflows/watch-check.json",
+        "as": "json"
+      },
       "overrides": {
-        "/steps/0/tool_call/args/sql": {"$asset": "workflows/due.sql"},
+        "/steps/0/tool_call/args/sql": {
+          "$asset": "workflows/due.sql"
+        },
         "/steps/4/tool_call/args/sql": [
-          {"$asset": "workflows/record-insert.sql"},
-          {"$asset": "workflows/record-result.sql"}
+          {
+            "$asset": "workflows/record-insert.sql"
+          },
+          {
+            "$asset": "workflows/record-result.sql"
+          }
         ],
-        "/steps/9/prompt": {"$asset": "workflows/tell.md"}
+        "/steps/9/prompt": {
+          "$asset": "workflows/tell.md"
+        }
       }
     },
     {
@@ -160,34 +255,72 @@
       "kind": "rich_document",
       "template": "documents/dashboard.rich.json",
       "bindings": {
-        "data": {"$eval": "res.data.id"},
-        "timezone": {"$eval": "config.timezone"}
+        "data": {
+          "$eval": "res.data.id"
+        },
+        "timezone": {
+          "$eval": "config.timezone"
+        }
       },
       "patches": [
-        {"op": "replace", "path": "/data_sources/fw/artifact", "value": {"$eval": "res.data.id"}},
-        {"op": "replace", "path": "/timezone", "value": {"$eval": "config.timezone"}}
+        {
+          "op": "replace",
+          "path": "/data_sources/fw/artifact",
+          "value": {
+            "$eval": "res.data.id"
+          }
+        },
+        {
+          "op": "replace",
+          "path": "/timezone",
+          "value": {
+            "$eval": "config.timezone"
+          }
+        }
       ],
-      "execution_agent": {"$eval": "config.agent_id"}
+      "execution_agent": {
+        "$eval": "config.agent_id"
+      }
     },
     {
       "key": "schedule.check",
       "kind": "schedule",
-      "match": ["workflow_id", "agent_id", "vars.data"],
+      "match": [
+        "workflow_id",
+        "agent_id",
+        "vars.data"
+      ],
       "name": "Flight price watch",
-      "workflow_id": {"$eval": "res.workflow.check.id"},
-      "agent_id": {"$eval": "config.agent_id"},
-      "cron_expr": {"$eval": "config.checks.cron"},
-      "timezone": {"$eval": "config.timezone"},
+      "workflow_id": {
+        "$eval": "res.workflow.check.id"
+      },
+      "agent_id": {
+        "$eval": "config.agent_id"
+      },
+      "cron_expr": {
+        "$eval": "config.checks.cron"
+      },
+      "timezone": {
+        "$eval": "config.timezone"
+      },
       "vars": {
-        "data": {"$eval": "res.data.id"},
-        "alerts": {"$eval": "config.alerts"}
+        "data": {
+          "$eval": "res.data.id"
+        },
+        "alerts": {
+          "$eval": "config.alerts"
+        }
       },
       "task_title": "Flight price watch",
-      "task_description": {"$text": "Run {{ res.workflow.check.id }} for the flight watch data {{ res.data.id }}."},
+      "task_description": {
+        "$text": "Run {{ res.workflow.check.id }} for the flight watch data {{ res.data.id }}."
+      },
       "trigger_lineages": [],
       "precheck": true,
       "allow_silent_completion": true,
-      "enabled": {"$eval": "config.checks.enabled"}
+      "enabled": {
+        "$eval": "config.checks.enabled"
+      }
     }
   ],
   "default_language": "en"
