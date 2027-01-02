@@ -65,7 +65,7 @@ own parent, a family without members, a date that doesn't exist), nothing is sav
 
 ## What you need
 
-- Cognis 0.29.0 or newer: the life story and relationship line on profiles, the lifespans
+- Cognis 0.30.0 or newer: the life story and relationship line on profiles, the lifespans
   view and the country colours of the tree need it.
 - An agent to keep the tree. It runs the dashboard's actions and imports files.
 - Optionally a GEDCOM file exported from the program you use today.

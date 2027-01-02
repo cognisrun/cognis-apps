@@ -20,7 +20,7 @@
 
 ### Upgrade
 
-- Needs Cognis 0.29.0 or later. Configure the app after the update: your tree keeps all its data, and the app adds one empty table for place names. Data quality and What's new are now tabs of Research.
+- Needs Cognis 0.30.0 or later. Configure the app after the update: your tree keeps all its data, and the app adds one empty table for place names. Data quality and What's new are now tabs of Research.
 
 ## [1.0.22] - 2027-01-03
 
