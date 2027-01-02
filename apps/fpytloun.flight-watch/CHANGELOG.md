@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.1] - 2027-01-02
+
+### Added
+
+- Store listing: a banner, phone screenshots and a desktop view, captured from synthetic demo data.
+
 ## [1.0.0] - 2027-01-02
 
 ### Added
