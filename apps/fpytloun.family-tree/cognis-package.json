@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "fpytloun.family-tree",
   "name": "Family tree",
-  "version": "1.0.22",
+  "version": "1.0.23",
   "default_language": "en",
   "publisher": "fpytloun",
   "license": "Apache-2.0",
@@ -22,6 +22,14 @@
     "icon": "media/icon.svg",
     "screenshots": [
       {
+        "src": "media/panel-home.webp",
+        "caption": "Tell your family's story. Story, anniversaries and family lines on one page."
+      },
+      {
+        "src": "media/panel-stories.webp",
+        "caption": "Read it like a book. The family story, its lines and facts."
+      },
+      {
         "src": "media/panel-tree.webp",
         "caption": "See how everyone connects. Explore your tree one branch at a time."
       },
@@ -30,20 +38,16 @@
         "caption": "See every line at once. Ancestors in one fan chart."
       },
       {
+        "src": "media/panel-lifespans.webp",
+        "caption": "See lives side by side. Ancestors and children on one time line."
+      },
+      {
         "src": "media/panel-person.webp",
-        "caption": "Open any person. Facts and family links, one tap away."
-      },
-      {
-        "src": "media/panel-people.webp",
-        "caption": "Find a family member. Browse the people in your tree."
-      },
-      {
-        "src": "media/panel-families.webp",
-        "caption": "Follow each family branch. See partners and children together."
+        "caption": "Open any person. A short life story, and how you are related."
       },
       {
         "src": "media/panel-anniversaries.webp",
-        "caption": "Remember important dates. Find birthdays and anniversaries."
+        "caption": "Remember important dates. Today's and coming anniversaries first."
       },
       {
         "src": "media/desktop.webp",
@@ -229,7 +233,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/0/blocks/8/source",
+          "path": "/pages/0/blocks/4/source",
           "value": {
             "$asset": "documents/lines.html",
             "as": "text"
@@ -245,7 +249,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/7/blocks/0/source",
+          "path": "/pages/6/blocks/0/items/4/blocks/0/source",
           "value": {
             "$asset": "documents/news.html",
             "as": "text"
@@ -253,7 +257,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/3/blocks/1/source",
+          "path": "/pages/3/blocks/0/items/1/blocks/0/source",
           "value": {
             "$asset": "documents/families.html",
             "as": "text"
@@ -269,7 +273,7 @@
         },
         {
           "op": "add",
-          "path": "/pages/6/blocks/2/source",
+          "path": "/pages/6/blocks/0/items/3/blocks/2/source",
           "value": {
             "$asset": "documents/quality.html",
             "as": "text"

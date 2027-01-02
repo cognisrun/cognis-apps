@@ -20,12 +20,16 @@ button.pr{border-color:var(--g);background:var(--g);color:var(--cognis-surface)}
 .fm label{display:grid;gap:2px;flex:1 1 120px;font-size:12.5px;color:var(--soft)}
 input{min-height:44px;width:100%;padding:0 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--cognis-surface)}
 .msg{grid-column:1/-1;margin:0;color:var(--g2);font-size:13px}
+.hs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;list-style:none}
+.hs button{min-height:36px;padding:0 12px;border-radius:18px;font-weight:500}
+.hs button[aria-pressed=true]{border-color:var(--g);background:color-mix(in srgb,var(--g) 16%,transparent);font-weight:650}
+.cur{display:block;margin-top:2px;font-size:13px;overflow-wrap:anywhere}
 .empty{padding:26px 16px;border:1.5px dashed var(--bd);border-radius:16px;text-align:center;color:var(--soft)}.empty b{display:block;color:var(--cognis-text);font-size:16px}
 </style><script>
 (function () {
   var root = document.getElementById('app'), open = null, msg = '', focusId = '', shown = '';
   var T = {none: "${t:empty_places}", noneB: "${t:empty_places_body}", ev: "${t:pl_events}", ev1: "${t:pl_event_one}", pe: "${t:pl_people}", pe1: "${t:pl_person_one}", on: "${t:pl_on_map}", off: "${t:pl_off_map}", ren: "${t:btn_rename}", put: "${t:btn_on_map}", show: "${t:pl_show_map}",
-    name: "${t:in_place_name}", lat: "${t:in_lat}", lon: "${t:in_lon}", save: "${t:pl_save}", cancel: "${t:pl_cancel}", fail: "${t:pl_fail}"};
+    name: "${t:in_place_name}", lat: "${t:in_lat}", lon: "${t:in_lon}", save: "${t:pl_save}", cancel: "${t:pl_cancel}", fail: "${t:pl_fail}", houses: "${t:pl_houses}", houses1: "${t:pl_house_one}"};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
   function form(p) {
@@ -33,14 +37,37 @@ input{min-height:44px;width:100%;padding:0 12px;border:1.5px solid var(--bd);bor
     if (open.mode === 'ren') return '<div class="fm"><label>' + esc(T.name) + '<input id="f1" maxlength="200" value="' + esc(p.label) + '"></label></div>';
     return '<div class="fm"><label>' + esc(T.lat) + '<input id="f1" type="number" step="any" min="-90" max="90" inputmode="decimal"></label><label>' + esc(T.lon) + '<input id="f2" type="number" step="any" min="-180" max="180" inputmode="decimal"></label></div>';
   }
+  function groups(rows) {
+    // House-number variants of one village ("Mossbridge čp. 7") share a card under the village.
+    var out = [], by = {};
+    rows.forEach(function (p) {
+      var key = p.grp_label || p.label;
+      if (!by[key]) { by[key] = {label: key, rows: []}; out.push(by[key]); }
+      by[key].rows.push(p);
+    });
+    return out;
+  }
   function render() {
     var rows = (cognis.data || {}).places;
     if (!rows) return;
     if (!rows.length) { root.innerHTML = '<div class="empty"><b>' + esc(T.none) + '</b>' + esc(T.noneB) + '</div>'; return; }
-    var h = '<ul>';
-    rows.forEach(function (p) {
-      var on = p.lat != null && p.lon != null, id = esc(p.gramps_id), editing = open && open.id === p.gramps_id, sel = (cognis.params || {}).place === p.gramps_id;
-      h += '<li class="c' + (on ? '' : ' off') + (sel ? ' sel' : '') + '" data-id="' + id + '"' + (sel ? ' aria-current="true"' : '') + '><span class="pin">' + PIN + '</span><div><b>' + esc(p.label) + '</b><small>' + esc((Number(p.events) === 1 ? T.ev1 : T.ev).replace('{n}', p.events)) + ' · ' + esc((Number(p.people) === 1 ? T.pe1 : T.pe).replace('{n}', p.people)) + '</small><span class="st">' + esc(on ? T.on : T.off) + '</span></div>' + form(p);
+    var h = '<ul>', selected = (cognis.params || {}).place || '';
+    groups(rows).forEach(function (g) {
+      var houses = g.rows.filter(function (r) { return r.house; }), base = g.rows.filter(function (r) { return !r.house; })[0];
+      var p = g.rows.filter(function (r) { return r.gramps_id === selected; })[0] || base || g.rows[0];
+      var on = p.lat != null && p.lon != null, id = esc(p.gramps_id), editing = open && open.id === p.gramps_id, sel = g.rows.some(function (r) { return r.gramps_id === selected; });
+      var events = g.rows.reduce(function (n, r) { return n + Number(r.events || 0); }, 0);
+      var counts = houses.length ?
+        esc((events === 1 ? T.ev1 : T.ev).replace('{n}', events)) + ' · ' + esc((houses.length === 1 ? T.houses1 : T.houses).replace('{n}', houses.length)) :
+        esc((Number(p.events) === 1 ? T.ev1 : T.ev).replace('{n}', p.events)) + ' · ' + esc((Number(p.people) === 1 ? T.pe1 : T.pe).replace('{n}', p.people));
+      h += '<li class="c' + (on ? '' : ' off') + (sel ? ' sel' : '') + '" data-id="' + id + '"' + (sel ? ' aria-current="true"' : '') + '><span class="pin">' + PIN + '</span><div><b>' + esc(g.label) + '</b>' +
+        (p.house ? '<span class="cur">' + esc(p.label) + '</span>' : '') + '<small>' + counts + '</small><span class="st">' + esc(on ? T.on : T.off) + '</span></div>';
+      if (houses.length) {
+        h += '<div class="hs">' + houses.map(function (r) {
+          return '<button data-act="pick" data-id="' + esc(r.gramps_id) + '" aria-pressed="' + (r.gramps_id === selected) + '" aria-label="' + esc(r.label) + '">' + esc(r.house) + '</button>';
+        }).join('') + '</div>';
+      }
+      h += form(p);
       h += '<div class="bt">' + (editing ? '<button class="pr" data-act="save">' + esc(T.save) + '</button><button data-act="cancel">' + esc(T.cancel) + '</button>' :
         (on ? '<button' + (sel ? '' : ' class="pr"') + ' data-act="show" data-id="' + id + '">' + esc(T.show) + '</button>' : '') + '<button data-act="ren" data-id="' + id + '">' + esc(T.ren) + '</button>' + (on ? '' : '<button data-act="put" data-id="' + id + '">' + esc(T.put) + '</button>')) + '</div>';
       if (editing && msg) h += '<p class="msg" role="alert">' + esc(msg) + '</p>';
@@ -65,6 +92,7 @@ input{min-height:44px;width:100%;padding:0 12px;border:1.5px solid var(--bd);bor
     if (!b) return;
     var a = b.dataset.act;
     if (a === 'show') { focusId = b.dataset.id; cognis.setParam('place', b.dataset.id); }
+    else if (a === 'pick') { open = null; cognis.setParam('place', b.dataset.id === (cognis.params || {}).place ? '' : b.dataset.id); }
     else if (a === 'ren' || a === 'put') { open = {id: b.dataset.id, mode: a}; msg = ''; render(); var f = root.querySelector('#f1'); if (f) f.focus(); }
     else if (a === 'cancel') { open = null; render(); }
     else if (a === 'save' && open) {

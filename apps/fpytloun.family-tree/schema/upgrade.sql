@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS ft.research_log (handle VARCHAR NOT NULL, gramps_id V
 CREATE TABLE IF NOT EXISTS ft.place_period (place VARCHAR NOT NULL, ord INTEGER NOT NULL,
   from_year INTEGER, to_year INTEGER, name VARCHAR NOT NULL, parish VARCHAR, parish_place VARCHAR,
   archive VARCHAR, note VARCHAR);
+-- Added in app 1.0.23 to schema 3 ledgers as well: this step runs on every configure.
+CREATE TABLE IF NOT EXISTS ft.place_detail (place VARCHAR NOT NULL, name_in VARCHAR, country VARCHAR);
 -- Schema 2 never read living_years, so it may hold anything. A value that is not a positive
 -- number already counts as the default (100); it is dropped, else the guard would refuse
 -- every later write. A new invalid value is still refused.

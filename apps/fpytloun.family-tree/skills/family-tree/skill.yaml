@@ -22,13 +22,16 @@ instructions: |
   - Read through the views, not the tables: `ft.v_person` (one row per person with name,
     vitals, parents, profile photo), `ft.v_name`, `ft.v_vital`, `ft.v_parent`, `ft.v_partner`,
     `ft.v_relative`, `ft.v_family`, `ft.v_person_event`, `ft.v_place`, `ft.v_place_use`,
-    `ft.v_anniversary`, `ft.v_data_quality`, `ft.v_home`, `ft.v_integrity`, `ft.v_change`
-    (what changed when and to whom).
+    `ft.v_anniversary` (one row per birth, wedding and death with an exact date), `ft.v_kin`
+    (direct links by readable ID: parent, child, partner, sibling), `ft.v_data_quality`,
+    `ft.v_home`, `ft.v_integrity`, `ft.v_change` (what changed when and to whom),
+    `ft.v_place_wording` (how a place is named in a sentence, and its country) and
+    `ft.v_place_house` (which places are house numbers of one village).
   - Research and story tables: `transcription` + `transcription_region` (register records),
     `claim` (evidence), `person_privacy` (explicit living flag), `note_visibility` (public
     notes), `story` + `story_person` (family story and facts), `family_line` (line names and
     summaries), `research_question`, `research_log`, `place_period` (names and parishes of a
-    place over time). Settings in `meta`: `living_years` (default 100) and `family_name`
+    place over time), `place_detail` (how a place is worded, see below). Settings in `meta`: `living_years` (default 100) and `family_name`
     (the heading of the home page; default the home person's surname).
   - Their views: `ft.v_privacy` (who counts as living and why), `ft.v_record`,
     `ft.v_record_region`, `ft.v_record_person`, `ft.v_research_question`,
@@ -41,10 +44,18 @@ instructions: |
   - Dates are stored as Gramps dates: `date_kind` (`val`, `range`, `span`, `str`),
     `date_val`, `date_start`, `date_stop`, `date_type` (`about`, `before`, `after`),
     `date_quality` (`estimated`, `calculated`). `ft.v_date` turns them into text.
-  - The Tree page has three views the person switches between: Tree (cards), Ancestors (a fan
-    chart of up to eight generations) and Descendants (a fan chart of up to six). They all
+  - The Tree page has four views the person switches between: the card tree, an ancestor fan,
+    a descendant fan and lifespans (ancestors and children as bars on a time line). They all
     centre on the same person and read the same people and parents, so there is nothing to
-    set up; a gap in a fan is a parent the ledger does not have yet.
+    set up; a gap in a fan is a parent the ledger does not have yet. The fan can colour
+    people by the country of their birth place (`place_detail.country`, see below).
+  - A profile opens with a few sentences about the person's life, written from the rows
+    without a model, and a line that says how the reader is related (from "This is me", else
+    from the home person). The life story uses the event kind derived from the Gramps event
+    type and `place_detail.name_in`; without it, it writes "in <first part of the place>".
+  - The pages: Home, Stories (family story, lines, facts), Tree, People (people, families,
+    photos), Places, Anniversaries and Research (what we are looking for, register records,
+    generations, data quality, what's new).
 
   ## Changing the tree
 
@@ -93,8 +104,9 @@ instructions: |
     `family_line`, `story_person` (keep `ord` 0, 1, 2 …) and research references of a deleted
     person; `note_visibility` of a deleted note; `transcription` and its regions of a deleted
     citation, and of a citation that loses its last `citation_ref` (delete them before the
-    reference); `place_period` of a deleted place. The guard refuses a batch that leaves a
-    missing target; a record on an unused citation is only reported on Data quality.
+    reference); `place_period` and `place_detail` of a deleted place. The guard refuses a
+    batch that leaves a missing target; a record on an unused citation is only reported on
+    Data quality.
   - Enter dates through `ft.action_input` and read them back from `ft.v_date_input`
     (English: `3 May 1890`, `about 1890`, `before 1900`, `between 1890 and 1895`,
     `from 1890 to 1895`, `1890-05-03`), then empty `ft.action_input` in the same batch.
@@ -150,6 +162,24 @@ instructions: |
   - `place_period(place, ord, from_year, to_year, name, parish, parish_place, archive, note)`:
     a place with periods exists only within them.
 
+  ## How places are worded
+
+  `place_detail(place, name_in, country)` has at most one row per place (`place` is the place
+  handle). Fill it after an import and when you add places, in the language of the app:
+
+  - `name_in`: the place as a sentence says where something happened, with its preposition
+    and the right grammatical case, without region or country: Czech `ve Slaném`, `v Praze`,
+    `na Kladně`, `u Berouna`; English `in Slaný`. For a house (`Mossbridge čp. 7`) word the
+    village (`v Mossbridge`). Leave it NULL when you are not sure of the form; the profile
+    then writes the plain name.
+  - `country`: the country the place lies in today, in the app's language (`Česko`,
+    `Rakousko`; `Czechia`, `Austria`). Without it the tree takes the last part of a place
+    title with at least three parts.
+  - Both at most 80 characters and not blank; the guard refuses anything else. Read
+    `ft.v_place_wording` for what is in use, and fill the places people were born in first:
+    `SELECT DISTINCT w.gramps_id, pl.label FROM ft.v_place_wording w JOIN ft.v_place pl ON
+    pl.handle = w.handle WHERE w.name_in IS NULL`.
+
   ## Privacy
 
   - A person is living when `person_privacy` says so, or, without that row, when no death or
@@ -157,13 +187,14 @@ instructions: |
     birth year, when a parent, child or partner is living by that rule. Set a flag only when
     the dates mislead.
   - Notes are internal unless `note_visibility` says public.
-  - The home page and the story pages (story, facts, lines, records, what we are looking
-    for, fan chart) read only public views: a living person by name only (no dates, photo or
-    gender, and parent links read as birth), no internal notes, no private stories or
-    research. A record shows only when it concerns at least one person and no living one,
+  - Home and Stories are made for relatives and read only public views: a living person by
+    name only (no dates, photo or gender, and parent links read as birth), no internal notes,
+    no private stories or research, and on Home only anniversaries of people who are not
+    living. A record shows only when it concerns at least one person and no living one,
     counting the children of a cited family, and is not marked hidden. The line of a living
-    great-grandparent has no
-    title or summary there. What is kept back is listed on the Data quality page.
+    great-grandparent has no title or summary there. The Research tabs What we are looking
+    for, Register records and Generations use the same public views, but the page also opens
+    full profiles. What is kept back is listed on Research, Data quality.
   - The other pages of the dashboard show everything. Say so before the person shares the
     dashboard, and never put living people's details into a public story, fact, question,
     diary entry or line summary.

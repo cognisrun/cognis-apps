@@ -9,13 +9,14 @@ small{font-size:12.5px;color:color-mix(in srgb,var(--cognis-text) 66%,transparen
 </style><script>
 (function () {
   var list = document.getElementById('app');
-  // The chart hues of the fan chart and the map, for a light and a dark page.
+  // The chart hues of the map and the tree, for a light and a dark page.
   var HUES = {amber: ['217 119 6', '251 191 36'], orange: ['234 88 12', '251 146 60'], pink: ['219 39 119', '244 114 182'],
     violet: ['124 58 237', '167 139 250'], sky: ['2 132 199', '56 189 248'], teal: ['13 148 136', '45 212 191'],
     green: ['22 163 74', '74 222 128'], lime: ['101 163 13', '163 230 53']};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   function render() {
     var dark = document.documentElement.dataset.theme === 'dark' ? 1 : 0;
+    // A story card per line: its name, the first sentence of its story, since when and how many people.
     list.innerHTML = ((cognis.data || {}).lines || []).map(function (line) {
       var hue = (HUES[line.colour] || HUES.sky)[dark];
       return '<li style="--h:' + hue + '"><b>' + esc(line.title) + '</b><p>' + esc(line.summary) + '</p><small>' + esc(line.people) + '</small></li>';

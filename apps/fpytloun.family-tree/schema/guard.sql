@@ -204,7 +204,14 @@ UNION ALL SELECT 'place period place missing', (SELECT count(*) FROM place_perio
 UNION ALL SELECT 'place period order', (SELECT count(*) FROM periods
   WHERE NOT (ords = n AND first = 0 AND last = n - 1))
 UNION ALL SELECT 'invalid place period', (SELECT count(*) FROM place_period
-  WHERE trim(name) = '' OR coalesce(from_year > to_year, false));
+  WHERE trim(name) = '' OR coalesce(from_year > to_year, false))
+UNION ALL SELECT 'place detail place missing', (SELECT count(*) FROM place_detail
+  WHERE place NOT IN (SELECT handle FROM place))
+UNION ALL SELECT 'duplicate place detail', (SELECT count(*) FROM (
+  SELECT place FROM place_detail GROUP BY place HAVING count(*) > 1))
+UNION ALL SELECT 'invalid place detail', (SELECT count(*) FROM place_detail
+  WHERE length(coalesce(name_in, '')) > 80 OR length(coalesce(country, '')) > 80
+     OR trim(coalesce(name_in, '_')) = '' OR trim(coalesce(country, '_')) = '');
 
 -- Read once per write: every check scans the tree, so the guard evaluates the view a single time.
 CREATE OR REPLACE VIEW ft.cognis_guard AS

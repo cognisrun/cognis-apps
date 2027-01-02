@@ -227,3 +227,8 @@ INSERT INTO place_period VALUES
   ('_moss', 0, 1750, 1919, 'Moosbruck', 'Moosbruck', NULL, 'District archive (demo)', NULL),
   ('_moss', 1, 1920, NULL, 'Mossbridge', 'Mossbridge', NULL, 'District archive (demo)', NULL),
   ('_fern', 0, 1700, NULL, 'Fern Hollow', 'Mossbridge', '_moss', 'District archive (demo)', 'No church of its own.');
+
+-- How the places read in a sentence, and the (invented) country each lies in today.
+INSERT INTO place_detail VALUES
+  ('_fern', 'in Fern Hollow', 'Examplia'), ('_moss', 'in Mossbridge', 'Examplia'),
+  ('_birch', 'at Birch Ford', 'Examplia'), ('_larch', 'in Larch End', 'Northmark');

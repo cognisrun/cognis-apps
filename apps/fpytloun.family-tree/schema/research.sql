@@ -32,7 +32,8 @@ SELECT p.id, p.name, CASE WHEN NOT p.living THEN p.birth END AS birth,
        CASE WHEN NOT p.living THEN p.place END AS place, p.surname, p.given,
        CASE WHEN NOT p.living THEN p.birth_year END AS birth_year,
        CASE WHEN NOT p.living THEN p.death_year END AS death_year, p.name_uncertain,
-       CASE WHEN NOT p.living THEN p.evidence END AS evidence
+       CASE WHEN NOT p.living THEN p.evidence END AS evidence,
+       CASE WHEN NOT p.living THEN p.origin END AS origin
 FROM v_tree_person p;
 
 -- v_tree_parent for story pages. A living child's links read as plain birth: whether they
